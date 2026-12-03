@@ -1,3 +1,4 @@
+
 package com.traceback.traceback.service;
 
 import com.traceback.traceback.dto.LostReportRequest;
@@ -54,9 +55,7 @@ public class LostReportService {
     }
 
     private String generateComplaintNumber() {
-
         long sequence = generateSequence("lostReports");
-
         return String.format("LOST-%04d", sequence);
     }
 
@@ -83,7 +82,7 @@ public class LostReportService {
         report.setTitle(request.getTitle().trim());
         report.setDescription(request.getDescription().trim());
         report.setCategory(request.getCategory());
-        report.setLocation(request.getLocation().trim());
+        report.setLocation(request.getLocation().name());
         report.setLostDate(request.getLostDate());
         report.setImageId(imageId);
         report.setUserId(user.getId());

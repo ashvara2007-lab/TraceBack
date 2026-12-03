@@ -1,5 +1,7 @@
+
 package com.traceback.traceback.dto;
 
+import com.traceback.traceback.model.CampusLocation;
 import com.traceback.traceback.model.ItemCategory;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -17,8 +19,8 @@ public class LostReportRequest {
     @NotNull(message = "Category is required")
     private ItemCategory category;
 
-    @NotBlank(message = "Location is required")
-    private String location;
+    @NotNull(message = "Campus location is required")
+    private CampusLocation location;
 
     @NotNull(message = "Lost date is required")
     private LocalDateTime lostDate;
@@ -38,7 +40,7 @@ public class LostReportRequest {
         return category;
     }
 
-    public String getLocation() {
+    public CampusLocation getLocation() {
         return location;
     }
 
@@ -58,7 +60,7 @@ public class LostReportRequest {
         this.category = category;
     }
 
-    public void setLocation(String location) {
+    public void setLocation(CampusLocation location) {
         this.location = location;
     }
 

@@ -30,7 +30,7 @@ public class FoundItemController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<FoundItemResponse> createFoundItem(
             @Valid @RequestPart("item") FoundItemRequest request,
-            @RequestPart("image") MultipartFile image,
+            @RequestPart(value = "image", required = false) MultipartFile image,
             Authentication authentication
     ) {
 

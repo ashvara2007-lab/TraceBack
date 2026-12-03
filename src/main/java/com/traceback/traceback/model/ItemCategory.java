@@ -1,13 +1,20 @@
+
 package com.traceback.traceback.model;
 
 public enum ItemCategory {
-
     ELECTRONICS,
-    ACCESSORIES,
-    DOCUMENTS,
-    CLOTHING,
+    ID_CARDS,
+    BOOKS_AND_NOTES,
+    STATIONERY,
     BAGS,
-    BOOKS,
     KEYS,
-    OTHERS
+    WALLET_AND_PURSE,
+    ACCESSORIES,
+    CLOTHING,
+    FOOTWEAR,
+    SPORTS_EQUIPMENT,
+    WATER_BOTTLES,
+    PERSONAL_ITEMS,
+    DOCUMENTS,
+    OTHER
 }

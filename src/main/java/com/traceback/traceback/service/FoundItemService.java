@@ -1,3 +1,4 @@
+
 package com.traceback.traceback.service;
 
 import com.traceback.traceback.dto.FoundItemRequest;
@@ -54,9 +55,7 @@ public class FoundItemService {
     }
 
     private String generateFoundNumber() {
-
         long sequence = generateSequence("foundItems");
-
         return String.format("FOUND-%04d", sequence);
     }
 
@@ -85,7 +84,7 @@ public class FoundItemService {
         item.setTitle(request.getTitle().trim());
         item.setDescription(request.getDescription().trim());
         item.setCategory(request.getCategory());
-        item.setLocation(request.getLocation().trim());
+        item.setLocation(request.getLocation().name());
         item.setFoundDate(request.getFoundDate());
         item.setImageId(imageId);
         item.setUserId(user.getId());
