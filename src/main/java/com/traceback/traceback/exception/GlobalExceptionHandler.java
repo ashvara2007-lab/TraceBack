@@ -1,4 +1,3 @@
-
 package com.traceback.traceback.exception;
 
 import org.springframework.http.HttpStatus;
