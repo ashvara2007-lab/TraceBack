@@ -20,6 +20,10 @@ public interface ItemRequestRepository
             RequestStatus status
     );
 
+    List<ItemRequest> findByLostReportId(String lostReportId);
+
+    List<ItemRequest> findByFoundItemId(String foundItemId);
+
     boolean existsByLostReportIdAndFoundItemId(
             String lostReportId,
             String foundItemId
@@ -34,4 +38,9 @@ public interface ItemRequestRepository
             String foundItemId,
             RequestStatus status
     );
+
+    // Stage 6: prevent deleting records referenced by claim requests
+    boolean existsByLostReportId(String lostReportId);
+
+    boolean existsByFoundItemId(String foundItemId);
 }

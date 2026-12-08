@@ -7,6 +7,7 @@ import com.traceback.traceback.model.FoundItem;
 import com.traceback.traceback.model.ItemCategory;
 import com.traceback.traceback.model.User;
 import com.traceback.traceback.repository.FoundItemRepository;
+import com.traceback.traceback.repository.ItemRequestRepository;
 import com.traceback.traceback.repository.UserRepository;
 import com.traceback.traceback.security.CustomUserDetailsService;
 import com.traceback.traceback.security.JwtService;
@@ -54,6 +55,9 @@ class FoundItemControllerTest {
 
     @MockitoBean
     private FoundItemRepository foundItemRepository;
+
+    @MockitoBean
+    private ItemRequestRepository itemRequestRepository;
 
     @MockitoBean
     private UserRepository userRepository;
@@ -141,7 +145,7 @@ class FoundItemControllerTest {
                         .file(invalidItemPart)
                         .principal(TEST_AUTH))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.title").value("Item title is required"));
+                .andExpect(jsonPath("$.validationErrors.title").value("Item title is required"));
     }
 
     @Test

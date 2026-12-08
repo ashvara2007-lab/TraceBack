@@ -1,4 +1,9 @@
+
 package com.traceback.traceback.exception;
+
+import com.traceback.traceback.dto.ApiErrorResponse;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +17,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 import java.util.HashMap;
@@ -20,10 +26,10 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // 400 - Validation errors
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> handleValidationErrors(
-            MethodArgumentNotValidException exception
+    public ResponseEntity<ApiErrorResponse> handleValidationErrors(
+            MethodArgumentNotValidException exception,
+            HttpServletRequest request
     ) {
 
         Map<String, String> errors = new HashMap<>();
@@ -35,125 +41,192 @@ public class GlobalExceptionHandler {
             );
         }
 
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(errors);
+        return createResponse(
+                HttpStatus.BAD_REQUEST,
+                "Validation Failed",
+                "One or more request fields are invalid",
+                request,
+                errors
+        );
     }
 
-    // 409 - Duplicate email
     @ExceptionHandler(DuplicateEmailException.class)
-    public ResponseEntity<Map<String, String>> handleDuplicateEmail(
-            DuplicateEmailException exception
+    public ResponseEntity<ApiErrorResponse> handleDuplicateEmail(
+            DuplicateEmailException exception,
+            HttpServletRequest request
     ) {
 
         return createResponse(
                 HttpStatus.CONFLICT,
-                exception.getMessage()
+                "Conflict",
+                exception.getMessage(),
+                request
         );
     }
 
-    // 404 - Lost Report or Found Item not found
+    @ExceptionHandler(ResourceConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleResourceConflict(
+            ResourceConflictException exception,
+            HttpServletRequest request
+    ) {
+
+        return createResponse(
+                HttpStatus.CONFLICT,
+                "Conflict",
+                exception.getMessage(),
+                request
+        );
+    }
+
     @ExceptionHandler(ReportNotFoundException.class)
-    public ResponseEntity<Map<String, String>> handleReportNotFound(
-            ReportNotFoundException exception
+    public ResponseEntity<ApiErrorResponse> handleNotFound(
+            ReportNotFoundException exception,
+            HttpServletRequest request
     ) {
 
         return createResponse(
                 HttpStatus.NOT_FOUND,
-                exception.getMessage()
+                "Not Found",
+                exception.getMessage(),
+                request
         );
     }
 
-    // 401 - Invalid login credentials
     @ExceptionHandler(BadCredentialsException.class)
-    public ResponseEntity<Map<String, String>> handleBadCredentials(
-            BadCredentialsException exception
+    public ResponseEntity<ApiErrorResponse> handleBadCredentials(
+            BadCredentialsException exception,
+            HttpServletRequest request
     ) {
 
         return createResponse(
                 HttpStatus.UNAUTHORIZED,
-                "Invalid email or password"
+                "Unauthorized",
+                "Invalid email or password",
+                request
         );
     }
 
-    // 403 - User is not authorized to perform this action
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<Map<String, String>> handleAccessDenied(
-            AccessDeniedException exception
+    public ResponseEntity<ApiErrorResponse> handleAccessDenied(
+            AccessDeniedException exception,
+            HttpServletRequest request
     ) {
 
         return createResponse(
                 HttpStatus.FORBIDDEN,
+                "Forbidden",
                 exception.getMessage() != null
                         ? exception.getMessage()
-                        : "You are not authorized to perform this action"
+                        : "You are not authorized to perform this action",
+                request
         );
     }
 
-    // 400 - Invalid request data or business validation
     @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, String>> handleIllegalArgument(
-            IllegalArgumentException exception
+    public ResponseEntity<ApiErrorResponse> handleIllegalArgument(
+            IllegalArgumentException exception,
+            HttpServletRequest request
     ) {
-
-        String message = exception.getMessage() != null
-                ? exception.getMessage()
-                : "Invalid request";
 
         return createResponse(
                 HttpStatus.BAD_REQUEST,
-                message
+                "Bad Request",
+                exception.getMessage() != null
+                        ? exception.getMessage()
+                        : "Invalid request",
+                request
         );
     }
 
-    // 400 - Invalid JSON, including invalid enum values
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<Map<String, String>> handleInvalidRequestBody(
-            HttpMessageNotReadableException exception
+    public ResponseEntity<ApiErrorResponse> handleInvalidRequestBody(
+            HttpMessageNotReadableException exception,
+            HttpServletRequest request
     ) {
 
         return createResponse(
                 HttpStatus.BAD_REQUEST,
-                "Invalid request body. Check the JSON format and ensure all enum values are valid."
+                "Bad Request",
+                "Invalid request body. Check the JSON format and enum values.",
+                request
         );
     }
 
-    // 400 - Missing multipart request part
     @ExceptionHandler(MissingServletRequestPartException.class)
-    public ResponseEntity<Map<String, String>> handleMissingRequestPart(
-            MissingServletRequestPartException exception
+    public ResponseEntity<ApiErrorResponse> handleMissingRequestPart(
+            MissingServletRequestPartException exception,
+            HttpServletRequest request
     ) {
 
         return createResponse(
                 HttpStatus.BAD_REQUEST,
-                "Required request part is missing: " + exception.getRequestPartName()
+                "Bad Request",
+                "Required request part is missing: "
+                        + exception.getRequestPartName(),
+                request
         );
     }
 
-    // 500 - Unexpected server error
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<Map<String, String>> handleGeneralException(
-            Exception exception
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiErrorResponse> handleFileTooLarge(
+            MaxUploadSizeExceededException exception,
+            HttpServletRequest request
     ) {
 
-        // Log the actual exception for debugging
+        return createResponse(
+                HttpStatus.PAYLOAD_TOO_LARGE,
+                "Payload Too Large",
+                "The uploaded file exceeds the allowed size limit",
+                request
+        );
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiErrorResponse> handleGeneralException(
+            Exception exception,
+            HttpServletRequest request
+    ) {
+
         exception.printStackTrace();
 
         return createResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
-                "An unexpected error occurred"
+                "Internal Server Error",
+                "An unexpected error occurred",
+                request
         );
     }
 
-    // Common response builder
-    private ResponseEntity<Map<String, String>> createResponse(
+    private ResponseEntity<ApiErrorResponse> createResponse(
             HttpStatus status,
-            String message
+            String error,
+            String message,
+            HttpServletRequest request
+    ) {
+        return createResponse(
+                status,
+                error,
+                message,
+                request,
+                null
+        );
+    }
+
+    private ResponseEntity<ApiErrorResponse> createResponse(
+            HttpStatus status,
+            String error,
+            String message,
+            HttpServletRequest request,
+            Map<String, String> validationErrors
     ) {
 
-        Map<String, String> response = new HashMap<>();
-
-        response.put("message", message);
+        ApiErrorResponse response = new ApiErrorResponse(
+                status.value(),
+                error,
+                message,
+                request.getRequestURI(),
+                validationErrors
+        );
 
         return ResponseEntity
                 .status(status)

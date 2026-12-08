@@ -21,10 +21,23 @@ public class ItemRequest {
     private String finderId;
     private String finderName;
 
-    // Private ownership-identifying information
     private String ownershipDetails;
 
+    // Ownership verification
+    private OwnershipVerificationStatus verificationStatus;
+    private String verificationRemarks;
+    private String verifiedBy;
+    private LocalDateTime verifiedAt;
+
     private RequestStatus status;
+
+    // Return confirmation
+    private boolean finderHandoverConfirmed;
+    private boolean claimantReceiptConfirmed;
+
+    private LocalDateTime handoverConfirmedAt;
+    private LocalDateTime receiptConfirmedAt;
+    private LocalDateTime completedAt;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -64,8 +77,44 @@ public class ItemRequest {
         return ownershipDetails;
     }
 
+    public OwnershipVerificationStatus getVerificationStatus() {
+        return verificationStatus;
+    }
+
+    public String getVerificationRemarks() {
+        return verificationRemarks;
+    }
+
+    public String getVerifiedBy() {
+        return verifiedBy;
+    }
+
+    public LocalDateTime getVerifiedAt() {
+        return verifiedAt;
+    }
+
     public RequestStatus getStatus() {
         return status;
+    }
+
+    public boolean isFinderHandoverConfirmed() {
+        return finderHandoverConfirmed;
+    }
+
+    public boolean isClaimantReceiptConfirmed() {
+        return claimantReceiptConfirmed;
+    }
+
+    public LocalDateTime getHandoverConfirmedAt() {
+        return handoverConfirmedAt;
+    }
+
+    public LocalDateTime getReceiptConfirmedAt() {
+        return receiptConfirmedAt;
+    }
+
+    public LocalDateTime getCompletedAt() {
+        return completedAt;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -108,8 +157,54 @@ public class ItemRequest {
         this.ownershipDetails = ownershipDetails;
     }
 
+    public void setVerificationStatus(
+            OwnershipVerificationStatus verificationStatus
+    ) {
+        this.verificationStatus = verificationStatus;
+    }
+
+    public void setVerificationRemarks(String verificationRemarks) {
+        this.verificationRemarks = verificationRemarks;
+    }
+
+    public void setVerifiedBy(String verifiedBy) {
+        this.verifiedBy = verifiedBy;
+    }
+
+    public void setVerifiedAt(LocalDateTime verifiedAt) {
+        this.verifiedAt = verifiedAt;
+    }
+
     public void setStatus(RequestStatus status) {
         this.status = status;
+    }
+
+    public void setFinderHandoverConfirmed(
+            boolean finderHandoverConfirmed
+    ) {
+        this.finderHandoverConfirmed = finderHandoverConfirmed;
+    }
+
+    public void setClaimantReceiptConfirmed(
+            boolean claimantReceiptConfirmed
+    ) {
+        this.claimantReceiptConfirmed = claimantReceiptConfirmed;
+    }
+
+    public void setHandoverConfirmedAt(
+            LocalDateTime handoverConfirmedAt
+    ) {
+        this.handoverConfirmedAt = handoverConfirmedAt;
+    }
+
+    public void setReceiptConfirmedAt(
+            LocalDateTime receiptConfirmedAt
+    ) {
+        this.receiptConfirmedAt = receiptConfirmedAt;
+    }
+
+    public void setCompletedAt(LocalDateTime completedAt) {
+        this.completedAt = completedAt;
     }
 
     public void setCreatedAt(LocalDateTime createdAt) {

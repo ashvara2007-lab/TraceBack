@@ -1,3 +1,4 @@
+
 package com.traceback.traceback.security;
 
 import org.springframework.context.annotation.Bean;
@@ -87,7 +88,6 @@ public class SecurityConfig {
                 // Authorization rules
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers("/api/images/**").permitAll()
                         .anyRequest().authenticated()
                 )
 

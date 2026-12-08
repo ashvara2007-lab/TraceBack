@@ -3,10 +3,15 @@ package com.traceback.traceback.service;
 
 import com.traceback.traceback.dto.LostReportRequest;
 import com.traceback.traceback.dto.LostReportResponse;
+
 import com.traceback.traceback.exception.ReportNotFoundException;
+import com.traceback.traceback.exception.ResourceConflictException;
+
 import com.traceback.traceback.model.Counter;
 import com.traceback.traceback.model.LostReport;
 import com.traceback.traceback.model.User;
+
+import com.traceback.traceback.repository.ItemRequestRepository;
 import com.traceback.traceback.repository.LostReportRepository;
 import com.traceback.traceback.repository.UserRepository;
 
@@ -16,6 +21,7 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -27,17 +33,20 @@ public class LostReportService {
 
     private final LostReportRepository lostReportRepository;
     private final UserRepository userRepository;
+    private final ItemRequestRepository itemRequestRepository;
     private final MongoTemplate mongoTemplate;
     private final ImageService imageService;
 
     public LostReportService(
             LostReportRepository lostReportRepository,
             UserRepository userRepository,
+            ItemRequestRepository itemRequestRepository,
             MongoTemplate mongoTemplate,
             ImageService imageService
     ) {
         this.lostReportRepository = lostReportRepository;
         this.userRepository = userRepository;
+        this.itemRequestRepository = itemRequestRepository;
         this.mongoTemplate = mongoTemplate;
         this.imageService = imageService;
     }
@@ -47,9 +56,17 @@ public class LostReportService {
         Counter counter = mongoTemplate.findAndModify(
                 Query.query(Criteria.where("_id").is(counterId)),
                 new Update().inc("sequence", 1),
-                FindAndModifyOptions.options().upsert(true).returnNew(true),
+                FindAndModifyOptions.options()
+                        .upsert(true)
+                        .returnNew(true),
                 Counter.class
         );
+
+        if (counter == null) {
+            throw new IllegalStateException(
+                    "Unable to generate Lost Report number"
+            );
+        }
 
         return counter.getSequence();
     }
@@ -66,7 +83,9 @@ public class LostReportService {
     ) {
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow();
+                .orElseThrow(() ->
+                        new IllegalArgumentException("User not found")
+                );
 
         String imageId = null;
 
@@ -107,7 +126,9 @@ public class LostReportService {
     public List<LostReportResponse> getMyReports(String email) {
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow();
+                .orElseThrow(() ->
+                        new IllegalArgumentException("User not found")
+                );
 
         return lostReportRepository.findByUserId(user.getId())
                 .stream()
@@ -118,9 +139,11 @@ public class LostReportService {
     public LostReportResponse getReportById(String id) {
 
         LostReport report = lostReportRepository.findById(id)
-                .orElseThrow(() -> new ReportNotFoundException(
-                        "Lost report not found"
-                ));
+                .orElseThrow(() ->
+                        new ReportNotFoundException(
+                                "Lost report not found"
+                        )
+                );
 
         return mapToResponse(report);
     }
@@ -128,16 +151,26 @@ public class LostReportService {
     public void deleteReport(String id, String email) {
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow();
+                .orElseThrow(() ->
+                        new IllegalArgumentException("User not found")
+                );
 
         LostReport report = lostReportRepository.findById(id)
-                .orElseThrow(() -> new ReportNotFoundException(
-                        "Lost report not found"
-                ));
+                .orElseThrow(() ->
+                        new ReportNotFoundException(
+                                "Lost report not found"
+                        )
+                );
 
         if (!report.getUserId().equals(user.getId())) {
-            throw new org.springframework.security.access.AccessDeniedException(
+            throw new AccessDeniedException(
                     "You cannot delete another user's report"
+            );
+        }
+
+        if (itemRequestRepository.existsByLostReportId(report.getId())) {
+            throw new ResourceConflictException(
+                    "This Lost Report cannot be deleted because claim requests are associated with it"
             );
         }
 

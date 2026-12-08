@@ -2,6 +2,7 @@
 package com.traceback.traceback.dto;
 
 import com.traceback.traceback.model.RequestStatus;
+import com.traceback.traceback.model.OwnershipVerificationStatus;
 
 import java.time.LocalDateTime;
 
@@ -19,7 +20,19 @@ public class ItemRequestResponse {
 
     private String ownershipDetails;
 
+    private OwnershipVerificationStatus verificationStatus;
+    private String verificationRemarks;
+    private String verifiedBy;
+    private LocalDateTime verifiedAt;
+
     private RequestStatus status;
+
+    private boolean finderHandoverConfirmed;
+    private boolean claimantReceiptConfirmed;
+
+    private LocalDateTime handoverConfirmedAt;
+    private LocalDateTime receiptConfirmedAt;
+    private LocalDateTime completedAt;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -33,7 +46,16 @@ public class ItemRequestResponse {
             String finderId,
             String finderName,
             String ownershipDetails,
+            OwnershipVerificationStatus verificationStatus,
+            String verificationRemarks,
+            String verifiedBy,
+            LocalDateTime verifiedAt,
             RequestStatus status,
+            boolean finderHandoverConfirmed,
+            boolean claimantReceiptConfirmed,
+            LocalDateTime handoverConfirmedAt,
+            LocalDateTime receiptConfirmedAt,
+            LocalDateTime completedAt,
             LocalDateTime createdAt,
             LocalDateTime updatedAt
     ) {
@@ -45,7 +67,16 @@ public class ItemRequestResponse {
         this.finderId = finderId;
         this.finderName = finderName;
         this.ownershipDetails = ownershipDetails;
+        this.verificationStatus = verificationStatus;
+        this.verificationRemarks = verificationRemarks;
+        this.verifiedBy = verifiedBy;
+        this.verifiedAt = verifiedAt;
         this.status = status;
+        this.finderHandoverConfirmed = finderHandoverConfirmed;
+        this.claimantReceiptConfirmed = claimantReceiptConfirmed;
+        this.handoverConfirmedAt = handoverConfirmedAt;
+        this.receiptConfirmedAt = receiptConfirmedAt;
+        this.completedAt = completedAt;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -82,8 +113,44 @@ public class ItemRequestResponse {
         return ownershipDetails;
     }
 
+    public OwnershipVerificationStatus getVerificationStatus() {
+        return verificationStatus;
+    }
+
+    public String getVerificationRemarks() {
+        return verificationRemarks;
+    }
+
+    public String getVerifiedBy() {
+        return verifiedBy;
+    }
+
+    public LocalDateTime getVerifiedAt() {
+        return verifiedAt;
+    }
+
     public RequestStatus getStatus() {
         return status;
+    }
+
+    public boolean isFinderHandoverConfirmed() {
+        return finderHandoverConfirmed;
+    }
+
+    public boolean isClaimantReceiptConfirmed() {
+        return claimantReceiptConfirmed;
+    }
+
+    public LocalDateTime getHandoverConfirmedAt() {
+        return handoverConfirmedAt;
+    }
+
+    public LocalDateTime getReceiptConfirmedAt() {
+        return receiptConfirmedAt;
+    }
+
+    public LocalDateTime getCompletedAt() {
+        return completedAt;
     }
 
     public LocalDateTime getCreatedAt() {

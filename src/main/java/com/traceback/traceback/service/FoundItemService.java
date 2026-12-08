@@ -3,11 +3,16 @@ package com.traceback.traceback.service;
 
 import com.traceback.traceback.dto.FoundItemRequest;
 import com.traceback.traceback.dto.FoundItemResponse;
+
 import com.traceback.traceback.exception.ReportNotFoundException;
+import com.traceback.traceback.exception.ResourceConflictException;
+
 import com.traceback.traceback.model.Counter;
 import com.traceback.traceback.model.FoundItem;
 import com.traceback.traceback.model.User;
+
 import com.traceback.traceback.repository.FoundItemRepository;
+import com.traceback.traceback.repository.ItemRequestRepository;
 import com.traceback.traceback.repository.UserRepository;
 
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -16,6 +21,7 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -27,17 +33,20 @@ public class FoundItemService {
 
     private final FoundItemRepository foundItemRepository;
     private final UserRepository userRepository;
+    private final ItemRequestRepository itemRequestRepository;
     private final MongoTemplate mongoTemplate;
     private final ImageService imageService;
 
     public FoundItemService(
             FoundItemRepository foundItemRepository,
             UserRepository userRepository,
+            ItemRequestRepository itemRequestRepository,
             MongoTemplate mongoTemplate,
             ImageService imageService
     ) {
         this.foundItemRepository = foundItemRepository;
         this.userRepository = userRepository;
+        this.itemRequestRepository = itemRequestRepository;
         this.mongoTemplate = mongoTemplate;
         this.imageService = imageService;
     }
@@ -47,9 +56,17 @@ public class FoundItemService {
         Counter counter = mongoTemplate.findAndModify(
                 Query.query(Criteria.where("_id").is(counterId)),
                 new Update().inc("sequence", 1),
-                FindAndModifyOptions.options().upsert(true).returnNew(true),
+                FindAndModifyOptions.options()
+                        .upsert(true)
+                        .returnNew(true),
                 Counter.class
         );
+
+        if (counter == null) {
+            throw new IllegalStateException(
+                    "Unable to generate Found Item number"
+            );
+        }
 
         return counter.getSequence();
     }
@@ -72,7 +89,9 @@ public class FoundItemService {
         }
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow();
+                .orElseThrow(() ->
+                        new IllegalArgumentException("User not found")
+                );
 
         String imageId = imageService.storeImage(image);
 
@@ -109,7 +128,9 @@ public class FoundItemService {
     public List<FoundItemResponse> getMyFoundItems(String email) {
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow();
+                .orElseThrow(() ->
+                        new IllegalArgumentException("User not found")
+                );
 
         return foundItemRepository.findByUserId(user.getId())
                 .stream()
@@ -120,9 +141,11 @@ public class FoundItemService {
     public FoundItemResponse getFoundItemById(String id) {
 
         FoundItem item = foundItemRepository.findById(id)
-                .orElseThrow(() -> new ReportNotFoundException(
-                        "Found item not found"
-                ));
+                .orElseThrow(() ->
+                        new ReportNotFoundException(
+                                "Found item not found"
+                        )
+                );
 
         return mapToResponse(item);
     }
@@ -130,16 +153,26 @@ public class FoundItemService {
     public void deleteFoundItem(String id, String email) {
 
         User user = userRepository.findByEmail(email)
-                .orElseThrow();
+                .orElseThrow(() ->
+                        new IllegalArgumentException("User not found")
+                );
 
         FoundItem item = foundItemRepository.findById(id)
-                .orElseThrow(() -> new ReportNotFoundException(
-                        "Found item not found"
-                ));
+                .orElseThrow(() ->
+                        new ReportNotFoundException(
+                                "Found item not found"
+                        )
+                );
 
         if (!item.getUserId().equals(user.getId())) {
-            throw new org.springframework.security.access.AccessDeniedException(
+            throw new AccessDeniedException(
                     "You cannot delete another user's found item"
+            );
+        }
+
+        if (itemRequestRepository.existsByFoundItemId(item.getId())) {
+            throw new ResourceConflictException(
+                    "This Found Item cannot be deleted because claim requests are associated with it"
             );
         }
 

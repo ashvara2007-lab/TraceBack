@@ -3,6 +3,8 @@ package com.traceback.traceback.controller;
 
 import com.traceback.traceback.dto.ItemRequestRequest;
 import com.traceback.traceback.dto.ItemRequestResponse;
+import com.traceback.traceback.dto.OwnershipVerificationRequest;
+
 import com.traceback.traceback.service.ItemRequestService;
 
 import jakarta.validation.Valid;
@@ -24,6 +26,7 @@ public class ItemRequestController {
         this.itemRequestService = itemRequestService;
     }
 
+    // Create a claim request
     @PostMapping
     public ResponseEntity<ItemRequestResponse> createRequest(
             @Valid @RequestBody ItemRequestRequest request,
@@ -38,6 +41,7 @@ public class ItemRequestController {
                 ));
     }
 
+    // View requests sent by claimant
     @GetMapping("/sent")
     public ResponseEntity<List<ItemRequestResponse>> getSentRequests(
             Authentication authentication
@@ -50,6 +54,7 @@ public class ItemRequestController {
         );
     }
 
+    // View requests received by finder
     @GetMapping("/received")
     public ResponseEntity<List<ItemRequestResponse>> getReceivedRequests(
             Authentication authentication
@@ -62,6 +67,7 @@ public class ItemRequestController {
         );
     }
 
+    // View a specific request
     @GetMapping("/{id}")
     public ResponseEntity<ItemRequestResponse> getRequest(
             @PathVariable String id,
@@ -76,6 +82,24 @@ public class ItemRequestController {
         );
     }
 
+    // Finder verifies ownership details
+    @PutMapping("/{id}/verify-ownership")
+    public ResponseEntity<ItemRequestResponse> verifyOwnership(
+            @PathVariable String id,
+            @Valid @RequestBody OwnershipVerificationRequest request,
+            Authentication authentication
+    ) {
+
+        return ResponseEntity.ok(
+                itemRequestService.verifyOwnership(
+                        id,
+                        request,
+                        authentication.getName()
+                )
+        );
+    }
+
+    // Finder accepts a verified request
     @PutMapping("/{id}/accept")
     public ResponseEntity<ItemRequestResponse> acceptRequest(
             @PathVariable String id,
@@ -90,6 +114,7 @@ public class ItemRequestController {
         );
     }
 
+    // Finder rejects a request
     @PutMapping("/{id}/reject")
     public ResponseEntity<ItemRequestResponse> rejectRequest(
             @PathVariable String id,
@@ -98,6 +123,36 @@ public class ItemRequestController {
 
         return ResponseEntity.ok(
                 itemRequestService.rejectRequest(
+                        id,
+                        authentication.getName()
+                )
+        );
+    }
+
+    // Finder confirms physical handover
+    @PutMapping("/{id}/confirm-handover")
+    public ResponseEntity<ItemRequestResponse> confirmHandover(
+            @PathVariable String id,
+            Authentication authentication
+    ) {
+
+        return ResponseEntity.ok(
+                itemRequestService.confirmHandover(
+                        id,
+                        authentication.getName()
+                )
+        );
+    }
+
+    // Claimant confirms receipt
+    @PutMapping("/{id}/confirm-receipt")
+    public ResponseEntity<ItemRequestResponse> confirmReceipt(
+            @PathVariable String id,
+            Authentication authentication
+    ) {
+
+        return ResponseEntity.ok(
+                itemRequestService.confirmReceipt(
                         id,
                         authentication.getName()
                 )

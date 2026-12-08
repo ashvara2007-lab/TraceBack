@@ -3,11 +3,14 @@ package com.traceback.traceback.service;
 
 import com.traceback.traceback.dto.ItemRequestRequest;
 import com.traceback.traceback.dto.ItemRequestResponse;
+import com.traceback.traceback.dto.OwnershipVerificationRequest;
+
 import com.traceback.traceback.exception.ReportNotFoundException;
 
 import com.traceback.traceback.model.FoundItem;
 import com.traceback.traceback.model.ItemRequest;
 import com.traceback.traceback.model.LostReport;
+import com.traceback.traceback.model.OwnershipVerificationStatus;
 import com.traceback.traceback.model.RequestStatus;
 import com.traceback.traceback.model.User;
 
@@ -21,6 +24,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class ItemRequestService {
@@ -29,20 +33,23 @@ public class ItemRequestService {
     private final LostReportRepository lostReportRepository;
     private final FoundItemRepository foundItemRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     public ItemRequestService(
             ItemRequestRepository itemRequestRepository,
             LostReportRepository lostReportRepository,
             FoundItemRepository foundItemRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            NotificationService notificationService
     ) {
         this.itemRequestRepository = itemRequestRepository;
         this.lostReportRepository = lostReportRepository;
         this.foundItemRepository = foundItemRepository;
         this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
-    // 1. Send a claim request
+    // 1. Create a claim request
     public ItemRequestResponse createRequest(
             ItemRequestRequest request,
             String email
@@ -50,27 +57,21 @@ public class ItemRequestService {
 
         User claimant = getUser(email);
 
-        LostReport lostReport = lostReportRepository
-                .findById(request.getLostReportId())
-                .orElseThrow(() ->
-                        new ReportNotFoundException("Lost report not found")
-                );
+        LostReport lostReport = getLostReport(
+                request.getLostReportId()
+        );
 
-        FoundItem foundItem = foundItemRepository
-                .findById(request.getFoundItemId())
-                .orElseThrow(() ->
-                        new ReportNotFoundException("Found item not found")
-                );
+        FoundItem foundItem = getFoundItem(
+                request.getFoundItemId()
+        );
 
-        // Only the owner of the Lost Report can claim
-        if (!lostReport.getUserId().equals(claimant.getId())) {
+        if (!Objects.equals(lostReport.getUserId(), claimant.getId())) {
             throw new AccessDeniedException(
                     "You can only request items for your own lost reports"
             );
         }
 
-        // A user cannot claim their own Found Item
-        if (foundItem.getUserId().equals(claimant.getId())) {
+        if (Objects.equals(foundItem.getUserId(), claimant.getId())) {
             throw new IllegalArgumentException(
                     "You cannot request your own found item"
             );
@@ -88,13 +89,19 @@ public class ItemRequestService {
             );
         }
 
-        // Prevent duplicate requests for the same pair
         if (itemRequestRepository.existsByLostReportIdAndFoundItemId(
                 lostReport.getId(),
                 foundItem.getId()
         )) {
             throw new IllegalArgumentException(
                     "A request already exists for this Lost Report and Found Item"
+            );
+        }
+
+        if (request.getOwnershipDetails() == null
+                || request.getOwnershipDetails().isBlank()) {
+            throw new IllegalArgumentException(
+                    "Ownership details are required"
             );
         }
 
@@ -115,16 +122,33 @@ public class ItemRequestService {
                 request.getOwnershipDetails().trim()
         );
 
+        itemRequest.setVerificationStatus(
+                OwnershipVerificationStatus.PENDING
+        );
+
         itemRequest.setStatus(RequestStatus.PENDING);
+
+        itemRequest.setFinderHandoverConfirmed(false);
+        itemRequest.setClaimantReceiptConfirmed(false);
+
         itemRequest.setCreatedAt(now);
         itemRequest.setUpdatedAt(now);
 
         ItemRequest saved = itemRequestRepository.save(itemRequest);
 
+        notificationService.createNotification(
+                saved.getFinderId(),
+                "New Claim Request",
+                claimant.getName()
+                        + " has submitted a claim request for your found item.",
+                "REQUEST_CREATED",
+                saved.getId()
+        );
+
         return mapToResponse(saved);
     }
 
-    // 2. View requests sent by the claimant
+    // 2. View requests sent by claimant
     public List<ItemRequestResponse> getSentRequests(String email) {
 
         User user = getUser(email);
@@ -136,7 +160,7 @@ public class ItemRequestService {
                 .toList();
     }
 
-    // 3. View requests received by the finder
+    // 3. View requests received by finder
     public List<ItemRequestResponse> getReceivedRequests(String email) {
 
         User user = getUser(email);
@@ -155,7 +179,6 @@ public class ItemRequestService {
     ) {
 
         User user = getUser(email);
-
         ItemRequest request = getRequest(requestId);
 
         verifyParticipant(request, user.getId());
@@ -163,56 +186,122 @@ public class ItemRequestService {
         return mapToResponse(request);
     }
 
-    // 5. Finder accepts a request
+    // 5. Finder verifies ownership details
+    public ItemRequestResponse verifyOwnership(
+            String requestId,
+            OwnershipVerificationRequest verification,
+            String email
+    ) {
+
+        User finder = getUser(email);
+        ItemRequest request = getRequest(requestId);
+
+        verifyFinder(request, finder.getId());
+        verifyPending(request);
+
+        if (request.getVerificationStatus()
+                != OwnershipVerificationStatus.PENDING) {
+            throw new IllegalArgumentException(
+                    "Ownership verification has already been completed"
+            );
+        }
+
+        verifyRequestRelationships(request);
+
+        if (verification.getVerified() == null) {
+            throw new IllegalArgumentException(
+                    "Verification decision is required"
+            );
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        boolean verified = verification.getVerified();
+
+        request.setVerificationStatus(
+                verified
+                        ? OwnershipVerificationStatus.VERIFIED
+                        : OwnershipVerificationStatus.FAILED
+        );
+
+        String remarks = verification.getRemarks();
+
+        request.setVerificationRemarks(
+                remarks == null || remarks.isBlank()
+                        ? null
+                        : remarks.trim()
+        );
+
+        request.setVerifiedBy(finder.getId());
+        request.setVerifiedAt(now);
+        request.setUpdatedAt(now);
+
+        if (!verified) {
+            request.setStatus(RequestStatus.REJECTED);
+        }
+
+        ItemRequest saved = itemRequestRepository.save(request);
+
+        if (verified) {
+            notificationService.createNotification(
+                    request.getClaimantId(),
+                    "Ownership Verified",
+                    "The finder has verified your ownership details. Your request can now be considered for acceptance.",
+                    "OWNERSHIP_VERIFIED",
+                    request.getId()
+            );
+        } else {
+            notificationService.createNotification(
+                    request.getClaimantId(),
+                    "Ownership Verification Failed",
+                    "The finder could not verify your ownership details."
+                            + formatRemarks(remarks),
+                    "OWNERSHIP_VERIFICATION_FAILED",
+                    request.getId()
+            );
+        }
+
+        return mapToResponse(saved);
+    }
+
+    // 6. Finder accepts verified request
     public ItemRequestResponse acceptRequest(
             String requestId,
             String email
     ) {
 
         User finder = getUser(email);
-
         ItemRequest request = getRequest(requestId);
 
         verifyFinder(request, finder.getId());
         verifyPending(request);
 
-        FoundItem foundItem = foundItemRepository
-                .findById(request.getFoundItemId())
-                .orElseThrow(() ->
-                        new ReportNotFoundException("Found item not found")
-                );
-
-        LostReport lostReport = lostReportRepository
-                .findById(request.getLostReportId())
-                .orElseThrow(() ->
-                        new ReportNotFoundException("Lost report not found")
-                );
-
-        if (!"AVAILABLE".equals(foundItem.getStatus())
-                || !"OPEN".equals(lostReport.getStatus())) {
+        if (request.getVerificationStatus()
+                != OwnershipVerificationStatus.VERIFIED) {
             throw new IllegalArgumentException(
-                    "This item or Lost Report is no longer available"
+                    "Ownership must be verified before accepting"
             );
         }
 
-        // Accept the selected request
+        verifyRequestRelationships(request);
+
+        FoundItem foundItem = getFoundItem(request.getFoundItemId());
+        LostReport lostReport = getLostReport(request.getLostReportId());
+
         LocalDateTime now = LocalDateTime.now();
 
         request.setStatus(RequestStatus.ACCEPTED);
         request.setUpdatedAt(now);
 
-        // Mark the Found Item as claimed
         foundItem.setStatus("CLAIMED");
         foundItem.setUpdatedAt(now);
 
-        // Close the Lost Report from further matching
         lostReport.setStatus("MATCHED");
         lostReport.setUpdatedAt(now);
 
         foundItemRepository.save(foundItem);
         lostReportRepository.save(lostReport);
 
-        // Reject other pending requests for the same Found Item
         List<ItemRequest> otherRequests =
                 itemRequestRepository.findByFoundItemIdAndStatus(
                         foundItem.getId(),
@@ -224,6 +313,14 @@ public class ItemRequestService {
             if (!other.getId().equals(request.getId())) {
                 other.setStatus(RequestStatus.REJECTED);
                 other.setUpdatedAt(now);
+
+                notificationService.createNotification(
+                        other.getClaimantId(),
+                        "Claim Request Closed",
+                        "Another claim request for this found item was accepted.",
+                        "REQUEST_AUTO_REJECTED",
+                        other.getId()
+                );
             }
         }
 
@@ -231,17 +328,24 @@ public class ItemRequestService {
 
         ItemRequest saved = itemRequestRepository.save(request);
 
+        notificationService.createNotification(
+                request.getClaimantId(),
+                "Claim Request Accepted",
+                "The finder has accepted your claim request. You can now coordinate the item handover.",
+                "REQUEST_ACCEPTED",
+                request.getId()
+        );
+
         return mapToResponse(saved);
     }
 
-    // 6. Finder rejects a request
+    // 7. Finder rejects a request
     public ItemRequestResponse rejectRequest(
             String requestId,
             String email
     ) {
 
         User finder = getUser(email);
-
         ItemRequest request = getRequest(requestId);
 
         verifyFinder(request, finder.getId());
@@ -250,12 +354,256 @@ public class ItemRequestService {
         request.setStatus(RequestStatus.REJECTED);
         request.setUpdatedAt(LocalDateTime.now());
 
-        return mapToResponse(
-                itemRequestRepository.save(request)
+        ItemRequest saved = itemRequestRepository.save(request);
+
+        notificationService.createNotification(
+                request.getClaimantId(),
+                "Claim Request Rejected",
+                "The finder has rejected your claim request.",
+                "REQUEST_REJECTED",
+                request.getId()
+        );
+
+        return mapToResponse(saved);
+    }
+
+    // 8. Finder confirms physical handover
+    public ItemRequestResponse confirmHandover(
+            String requestId,
+            String email
+    ) {
+
+        User finder = getUser(email);
+        ItemRequest request = getRequest(requestId);
+
+        verifyFinder(request, finder.getId());
+        verifyAccepted(request);
+
+        if (request.isFinderHandoverConfirmed()) {
+            throw new IllegalArgumentException(
+                    "Handover has already been confirmed"
+            );
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        request.setFinderHandoverConfirmed(true);
+        request.setHandoverConfirmedAt(now);
+        request.setUpdatedAt(now);
+
+        completeReturnIfBothConfirmed(request, now);
+
+        ItemRequest saved = itemRequestRepository.save(request);
+
+        if (saved.getStatus() == RequestStatus.COMPLETED) {
+            notifyReturnCompleted(saved);
+        } else {
+            notificationService.createNotification(
+                    saved.getClaimantId(),
+                    "Item Handover Confirmed",
+                    "The finder has confirmed handing over the item. Please confirm receipt once you have received it.",
+                    "HANDOVER_CONFIRMED",
+                    saved.getId()
+            );
+        }
+
+        return mapToResponse(saved);
+    }
+
+    // 9. Claimant confirms receipt
+    public ItemRequestResponse confirmReceipt(
+            String requestId,
+            String email
+    ) {
+
+        User claimant = getUser(email);
+        ItemRequest request = getRequest(requestId);
+
+        verifyClaimant(request, claimant.getId());
+        verifyAccepted(request);
+
+        if (request.isClaimantReceiptConfirmed()) {
+            throw new IllegalArgumentException(
+                    "Receipt has already been confirmed"
+            );
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        request.setClaimantReceiptConfirmed(true);
+        request.setReceiptConfirmedAt(now);
+        request.setUpdatedAt(now);
+
+        completeReturnIfBothConfirmed(request, now);
+
+        ItemRequest saved = itemRequestRepository.save(request);
+
+        if (saved.getStatus() == RequestStatus.COMPLETED) {
+            notifyReturnCompleted(saved);
+        } else {
+            notificationService.createNotification(
+                    saved.getFinderId(),
+                    "Item Receipt Confirmed",
+                    "The claimant has confirmed receiving the item. Waiting for your handover confirmation to complete the return.",
+                    "RECEIPT_CONFIRMED",
+                    saved.getId()
+            );
+        }
+
+        return mapToResponse(saved);
+    }
+
+    // 10. Complete return after both confirmations
+    private void completeReturnIfBothConfirmed(
+            ItemRequest request,
+            LocalDateTime now
+    ) {
+
+        if (!request.isFinderHandoverConfirmed()
+                || !request.isClaimantReceiptConfirmed()) {
+            return;
+        }
+
+        FoundItem foundItem = getFoundItem(request.getFoundItemId());
+        LostReport lostReport = getLostReport(request.getLostReportId());
+
+        if (!"CLAIMED".equals(foundItem.getStatus())
+                || !"MATCHED".equals(lostReport.getStatus())) {
+            throw new IllegalArgumentException(
+                    "The associated records are not in a valid state for closure"
+            );
+        }
+
+        foundItem.setStatus("RETURNED");
+        foundItem.setUpdatedAt(now);
+
+        lostReport.setStatus("CLOSED");
+        lostReport.setUpdatedAt(now);
+
+        request.setStatus(RequestStatus.COMPLETED);
+        request.setCompletedAt(now);
+        request.setUpdatedAt(now);
+
+        foundItemRepository.save(foundItem);
+        lostReportRepository.save(lostReport);
+    }
+
+    // 11. Notify both participants after return completion
+    private void notifyReturnCompleted(ItemRequest request) {
+
+        notificationService.createNotification(
+                request.getFinderId(),
+                "Item Return Completed",
+                "Both participants have confirmed the handover. The Lost and Found process is now complete.",
+                "RETURN_COMPLETED",
+                request.getId()
+        );
+
+        notificationService.createNotification(
+                request.getClaimantId(),
+                "Item Return Completed",
+                "Both participants have confirmed the handover. The Lost and Found process is now complete.",
+                "RETURN_COMPLETED",
+                request.getId()
         );
     }
 
-    // Helper methods
+    // Helper: Format optional verification remarks
+    private String formatRemarks(String remarks) {
+
+        if (remarks == null || remarks.isBlank()) {
+            return "";
+        }
+
+        return " Remarks: " + remarks.trim();
+    }
+
+    // Helper: Validate associated record ownership and status
+    private void verifyRequestRelationships(ItemRequest request) {
+
+        LostReport lostReport = getLostReport(request.getLostReportId());
+        FoundItem foundItem = getFoundItem(request.getFoundItemId());
+
+        if (!Objects.equals(
+                lostReport.getUserId(),
+                request.getClaimantId()
+        )) {
+            throw new AccessDeniedException(
+                    "Claimant does not own the associated Lost Report"
+            );
+        }
+
+        if (!Objects.equals(
+                foundItem.getUserId(),
+                request.getFinderId()
+        )) {
+            throw new AccessDeniedException(
+                    "Finder does not own the associated Found Item"
+            );
+        }
+
+        if (!"OPEN".equals(lostReport.getStatus())
+                || !"AVAILABLE".equals(foundItem.getStatus())) {
+            throw new IllegalArgumentException(
+                    "The Lost Report or Found Item is no longer available"
+            );
+        }
+    }
+
+    private void verifyAccepted(ItemRequest request) {
+
+        if (request.getStatus() != RequestStatus.ACCEPTED) {
+            throw new IllegalArgumentException(
+                    "Return confirmation is allowed only for accepted requests"
+            );
+        }
+    }
+
+    private void verifyClaimant(
+            ItemRequest request,
+            String userId
+    ) {
+
+        if (!Objects.equals(request.getClaimantId(), userId)) {
+            throw new AccessDeniedException(
+                    "Only the claimant can confirm receipt"
+            );
+        }
+    }
+
+    private void verifyParticipant(
+            ItemRequest request,
+            String userId
+    ) {
+
+        if (!Objects.equals(request.getClaimantId(), userId)
+                && !Objects.equals(request.getFinderId(), userId)) {
+            throw new AccessDeniedException(
+                    "You are not authorized to view this request"
+            );
+        }
+    }
+
+    private void verifyFinder(
+            ItemRequest request,
+            String userId
+    ) {
+
+        if (!Objects.equals(request.getFinderId(), userId)) {
+            throw new AccessDeniedException(
+                    "Only the finder can manage this request"
+            );
+        }
+    }
+
+    private void verifyPending(ItemRequest request) {
+
+        if (request.getStatus() != RequestStatus.PENDING) {
+            throw new IllegalArgumentException(
+                    "Only pending requests can be managed"
+            );
+        }
+    }
 
     private User getUser(String email) {
 
@@ -273,39 +621,20 @@ public class ItemRequestService {
                 );
     }
 
-    private void verifyParticipant(
-            ItemRequest request,
-            String userId
-    ) {
+    private FoundItem getFoundItem(String id) {
 
-        if (!request.getClaimantId().equals(userId)
-                && !request.getFinderId().equals(userId)) {
-
-            throw new AccessDeniedException(
-                    "You are not authorized to view this request"
-            );
-        }
+        return foundItemRepository.findById(id)
+                .orElseThrow(() ->
+                        new ReportNotFoundException("Found item not found")
+                );
     }
 
-    private void verifyFinder(
-            ItemRequest request,
-            String userId
-    ) {
+    private LostReport getLostReport(String id) {
 
-        if (!request.getFinderId().equals(userId)) {
-            throw new AccessDeniedException(
-                    "Only the finder can manage this request"
-            );
-        }
-    }
-
-    private void verifyPending(ItemRequest request) {
-
-        if (request.getStatus() != RequestStatus.PENDING) {
-            throw new IllegalArgumentException(
-                    "Only pending requests can be accepted or rejected"
-            );
-        }
+        return lostReportRepository.findById(id)
+                .orElseThrow(() ->
+                        new ReportNotFoundException("Lost report not found")
+                );
     }
 
     private ItemRequestResponse mapToResponse(ItemRequest request) {
@@ -319,7 +648,16 @@ public class ItemRequestService {
                 request.getFinderId(),
                 request.getFinderName(),
                 request.getOwnershipDetails(),
+                request.getVerificationStatus(),
+                request.getVerificationRemarks(),
+                request.getVerifiedBy(),
+                request.getVerifiedAt(),
                 request.getStatus(),
+                request.isFinderHandoverConfirmed(),
+                request.isClaimantReceiptConfirmed(),
+                request.getHandoverConfirmedAt(),
+                request.getReceiptConfirmedAt(),
+                request.getCompletedAt(),
                 request.getCreatedAt(),
                 request.getUpdatedAt()
         );
