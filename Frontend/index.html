@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TraceBack | Campus Lost & Found</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="toast" class="toast" role="status"></div>
+
+  <main id="auth-view" class="auth-layout">
+    <section class="auth-visual">
+      <div class="brand brand-light"><span class="brand-mark">T</span><span>TraceBack</span></div>
+      <div class="auth-hero">
+        <span class="eyebrow">CAMPUS LOST & FOUND</span>
+        <h1>Lost something?<br><em>Find your way back.</em></h1>
+        <p>A smarter, safer way to reconnect students with the belongings that matter.</p>
+        <div class="auth-points">
+          <div><span>01</span> Report lost or found belongings</div>
+          <div><span>02</span> Discover possible item matches</div>
+          <div><span>03</span> Verify ownership and coordinate returns</div>
+        </div>
+      </div>
+      <div class="visual-footer">A connected campus starts with looking out for each other.</div>
+    </section>
+    <section class="auth-panel">
+      <div class="auth-box">
+        <div class="brand brand-dark"><span class="brand-mark">T</span><span>TraceBack</span></div>
+        <div class="auth-tabs">
+          <button class="auth-tab active" data-auth-tab="login">Sign in</button>
+          <button class="auth-tab" data-auth-tab="register">Create account</button>
+        </div>
+        <form id="login-form" class="auth-form">
+          <h2>Welcome back</h2><p class="muted">Sign in to continue to your campus space.</p>
+          <label>Email address<input name="email" type="email" placeholder="you@college.edu" required></label>
+          <label>Password<input name="password" type="password" placeholder="Enter your password" required></label>
+          <button class="btn btn-primary btn-wide" type="submit">Sign in <span>→</span></button>
+        </form>
+        <form id="register-form" class="auth-form hidden">
+          <h2>Create your account</h2><p class="muted">Join your campus Lost & Found community.</p>
+          <label>Full name<input name="name" type="text" minlength="2" maxlength="100" placeholder="Your name" required></label>
+          <label>Email address<input name="email" type="email" placeholder="you@college.edu" required></label>
+          <label>Password<input name="password" type="password" minlength="6" maxlength="72" placeholder="At least 6 characters" required></label>
+          <button class="btn btn-primary btn-wide" type="submit">Create account <span>→</span></button>
+        </form>
+        <p class="auth-note">Your contact details stay private until a claim is accepted.</p>
+      </div>
+    </section>
+  </main>
+
+  <div id="app-view" class="app-shell hidden">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand brand-dark sidebar-brand" href="#"><span class="brand-mark">T</span><span>TraceBack</span></a>
+      <div class="side-label">WORKSPACE</div>
+      <nav class="side-nav">
+        <button class="nav-link active" data-page="dashboard"><span>⌂</span> Overview</button>
+        <button class="nav-link" data-page="lost"><span>⌕</span> Lost items</button>
+        <button class="nav-link" data-page="found"><span>◇</span> Found items</button>
+        <button class="nav-link" data-page="requests"><span>⇄</span> My requests</button>
+        <button class="nav-link" data-page="notifications"><span>◉</span> Notifications <b id="notification-badge" class="nav-badge hidden">0</b></button>
+      </nav>
+      <div class="side-label side-label-bottom">ACCOUNT</div>
+      <nav class="side-nav">
+        <button class="nav-link" data-page="profile"><span>◎</span> My profile</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="user-mini"><div class="avatar" id="user-avatar">U</div><div><strong id="sidebar-name">Student</strong><small id="sidebar-email"> </small></div></div>
+        <button id="logout-btn" class="logout-btn">↪ Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button id="menu-toggle" class="icon-btn mobile-menu" aria-label="Toggle menu">☰</button>
+        <div><div class="topbar-kicker">CAMPUS COMMUNITY</div><div class="topbar-title" id="page-heading">Overview</div></div>
+        <div class="topbar-actions"><span class="secure-pill">● Secure workspace</span><button class="icon-btn" data-page="notifications" aria-label="Notifications">♧</button><div class="avatar avatar-small" id="top-avatar">U</div></div>
+      </header>
+
+      <div class="content">
+        <section class="page active" id="page-dashboard">
+          <div class="welcome-row"><div><div class="eyebrow">YOUR CAMPUS, CONNECTED</div><h1>Good to see you, <span id="welcome-name">there</span>.</h1><p class="muted">Here’s what’s happening in your campus community.</p></div><button class="btn btn-primary" data-page="lost">＋ Report an item</button></div>
+          <div class="stat-grid">
+            <article class="stat-card"><div class="stat-icon blue">⌕</div><span>Open lost reports</span><strong id="stat-lost">—</strong><small>Items reported missing</small></article>
+            <article class="stat-card"><div class="stat-icon teal">◇</div><span>Found items</span><strong id="stat-found">—</strong><small>Belongings reported found</small></article>
+            <article class="stat-card"><div class="stat-icon violet">⇄</div><span>Requests sent</span><strong id="stat-sent">—</strong><small>Your claim activity</small></article>
+            <article class="stat-card"><div class="stat-icon amber">◉</div><span>Unread alerts</span><strong id="stat-unread">—</strong><small>Updates that need attention</small></article>
+          </div>
+          <div class="section-heading"><div><h2>Recently reported items</h2><p class="muted">The latest activity from your campus.</p></div><button class="text-btn" data-page="lost">Explore lost items →</button></div>
+          <div id="recent-items" class="item-grid"><div class="empty-state">Loading campus activity…</div></div>
+          <div class="quick-actions"><div><span class="eyebrow">QUICK ACTIONS</span><h2>How can we help?</h2><p class="muted">Take a small step towards reuniting someone with their belongings.</p></div><button class="quick-action" data-page="lost"><span>＋</span><strong>Report something lost</strong><small>Tell the campus what you’re missing.</small></button><button class="quick-action" data-page="found"><span>◇</span><strong>Register something found</strong><small>Help return an item to its owner.</small></button></div>
+        </section>
+
+        <section class="page" id="page-lost">
+          <div class="page-intro"><div><div class="eyebrow">LOST PROPERTY</div><h1>Lost items</h1><p class="muted">Browse reports or tell the community what you have lost.</p></div><button class="btn btn-primary" id="show-lost-form">＋ Report lost item</button></div>
+          <form id="lost-form" class="form-card hidden">
+            <div class="form-title"><div><h2>Report a lost item</h2><p class="muted">Add accurate details to help others identify it.</p></div><button type="button" class="icon-btn close-form" data-close="lost-form">×</button></div>
+            <div class="form-grid">
+              <label>Item name<input name="title" required placeholder="e.g. Black wireless earbuds"></label>
+              <label>Category<select name="category" required></select></label>
+              <label>Last seen location<select name="location" required></select></label>
+              <label>Date lost<input name="date" type="date" required></label>
+              <label class="full">Description<textarea name="description" required rows="3" placeholder="Describe identifying details…"></textarea></label>
+              <label class="full">Photo (optional)<input name="image" type="file" accept="image/*"></label>
+            </div><button class="btn btn-primary" type="submit">Submit lost report</button>
+          </form>
+          <div class="filter-row"><input id="lost-search" class="search-input" placeholder="Search by item, category or location…"><select id="lost-category" class="filter-select"><option value="">All categories</option></select></div>
+          <div id="lost-list" class="item-grid"></div>
+        </section>
+
+        <section class="page" id="page-found">
+          <div class="page-intro"><div><div class="eyebrow">FOUND PROPERTY</div><h1>Found items</h1><p class="muted">Browse belongings found around campus or register an item you found.</p></div><button class="btn btn-primary" id="show-found-form">＋ Register found item</button></div>
+          <form id="found-form" class="form-card hidden">
+            <div class="form-title"><div><h2>Register a found item</h2><p class="muted">A clear description and photo can make all the difference.</p></div><button type="button" class="icon-btn close-form" data-close="found-form">×</button></div>
+            <div class="form-grid">
+              <label>Item name<input name="title" required placeholder="e.g. Blue water bottle"></label>
+              <label>Category<select name="category" required></select></label>
+              <label>Found location<select name="location" required></select></label>
+              <label>Date found<input name="date" type="date" required></label>
+              <label class="full">Description<textarea name="description" required rows="3" placeholder="Describe the item…"></textarea></label>
+              <label class="full">Photo (required)<input name="image" type="file" accept="image/*" required></label>
+            </div><button class="btn btn-primary" type="submit">Submit found item</button>
+          </form>
+          <div class="filter-row"><input id="found-search" class="search-input" placeholder="Search found items…"><select id="found-category" class="filter-select"><option value="">All categories</option></select></div>
+          <div id="found-list" class="item-grid"></div>
+        </section>
+
+        <section class="page" id="page-requests">
+          <div class="page-intro"><div><div class="eyebrow">CLAIM MANAGEMENT</div><h1>My requests</h1><p class="muted">Track claims you sent and requests received for your found items.</p></div></div>
+          <div class="request-tabs"><button class="request-tab active" data-request-tab="sent">Requests sent</button><button class="request-tab" data-request-tab="received">Requests received</button></div>
+          <div id="requests-list" class="stack-list"></div>
+        </section>
+
+        <section class="page" id="page-notifications">
+          <div class="page-intro"><div><div class="eyebrow">UPDATES</div><h1>Notifications</h1><p class="muted">Stay up to date with your claim activity.</p></div><button class="btn btn-secondary" id="read-all-btn">Mark all as read</button></div>
+          <div id="notifications-list" class="stack-list"></div>
+        </section>
+
+        <section class="page" id="page-profile">
+          <div class="page-intro"><div><div class="eyebrow">YOUR ACCOUNT</div><h1>My profile</h1><p class="muted">Manage your personal and contact information.</p></div></div>
+          <div class="profile-card"><div class="profile-head"><div class="avatar avatar-large" id="profile-avatar">U</div><div><h2 id="profile-name">Student</h2><p class="muted" id="profile-email"></p></div></div><form id="phone-form"><label>Phone number<input name="phoneNumber" type="tel" placeholder="+919876543210" pattern="\+?[1-9][0-9]{7,14}"></label><p class="helper">Your phone number is not shown publicly. It is shared with the other participant only after a request is accepted.</p><button class="btn btn-primary" type="submit">Save phone number</button></form></div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="claim-dialog" class="modal">
+    <form id="claim-form" method="dialog">
+      <div class="form-title"><div><span class="eyebrow">CLAIM ITEM</span><h2>Request this item</h2></div><button class="icon-btn" value="cancel" aria-label="Close">×</button></div>
+      <label>Your lost report<select name="lostReportId" required><option value="">Loading your open lost reports…</option></select></label><input type="hidden" name="foundItemId">
+      <p class="muted" id="claim-item-name"></p>
+      <label>Explain how you can identify this item<textarea name="ownershipDetails" rows="4" minlength="10" maxlength="1000" required placeholder="Mention unique marks, contents, purchase details or other identifying information…"></textarea></label>
+      <button class="btn btn-primary btn-wide" type="submit">Send claim request</button>
+    </form>
+  </dialog>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
