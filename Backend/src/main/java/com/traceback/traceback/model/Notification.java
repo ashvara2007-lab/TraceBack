@@ -18,6 +18,8 @@ public class Notification {
     private String type;
 
     private String relatedRequestId;
+    private String relatedLostReportId;
+    private String relatedFoundItemId;
 
     private boolean read;
 
@@ -50,6 +52,14 @@ public class Notification {
         return relatedRequestId;
     }
 
+    public String getRelatedLostReportId() {
+        return relatedLostReportId;
+    }
+
+    public String getRelatedFoundItemId() {
+        return relatedFoundItemId;
+    }
+
     public boolean isRead() {
         return read;
     }
@@ -80,6 +90,14 @@ public class Notification {
 
     public void setRelatedRequestId(String relatedRequestId) {
         this.relatedRequestId = relatedRequestId;
+    }
+
+    public void setRelatedLostReportId(String relatedLostReportId) {
+        this.relatedLostReportId = relatedLostReportId;
+    }
+
+    public void setRelatedFoundItemId(String relatedFoundItemId) {
+        this.relatedFoundItemId = relatedFoundItemId;
     }
 
     public void setRead(boolean read) {

@@ -2,6 +2,7 @@ package com.traceback.traceback.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public class RegisterRequest {
@@ -13,6 +14,12 @@ public class RegisterRequest {
     @NotBlank(message = "Email is required")
     @Email(message = "Enter a valid email")
     private String email;
+
+    @Pattern(
+            regexp = "^(\\+?[1-9]\\d{7,14})?$",
+            message = "Enter a valid mobile number with 8 to 15 digits"
+    )
+    private String phoneNumber;
 
     @NotBlank(message = "Password is required")
     @Size(min = 6, max = 72, message = "Password must be between 6 and 72 characters")
@@ -29,6 +36,10 @@ public class RegisterRequest {
         return email;
     }
 
+    public String getPhoneNumber() {
+        return phoneNumber;
+    }
+
     public String getPassword() {
         return password;
     }
@@ -39,6 +50,10 @@ public class RegisterRequest {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public void setPhoneNumber(String phoneNumber) {
+        this.phoneNumber = phoneNumber;
     }
 
     public void setPassword(String password) {

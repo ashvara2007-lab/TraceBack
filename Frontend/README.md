@@ -4,12 +4,12 @@ Static frontend for TraceBack built with HTML, CSS, and vanilla JavaScript (ES m
 
 ## Files
 
-- `index.html` - Auth views, dashboard, lost/found item pages, requests, notifications, and profile.
-- `css/style.css` - Layout and component styles.
+- `index.html` - Auth views, compact overview dashboard, lost/found item pages, matches, requests, profile, settings, and dialogs.
+- `css/style.css` - Layout, component styles, and light/dark theme variables.
 - `js/config.js` - `API_BASE_URL` setting (defaults to `http://localhost:8080`).
-- `js/api.js` - Fetch wrapper, Bearer token header handling, and error parsing.
-- `js/auth.js` - Login, registration, and `localStorage` session helpers.
-- `js/app.js` - UI rendering, forms, filters, claims, notifications, and profile actions.
+- `js/api.js` - Fetch wrapper, Bearer token header handling, and validation error parsing.
+- `js/auth.js` - Login (email or mobile number), registration, and `localStorage` session helpers.
+- `js/app.js` - Navigation, topbar bell/account menus, matching, claims/verification, points history, profile/avatar upload, and settings.
 
 ## Running Locally
 

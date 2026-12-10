@@ -1,4 +1,3 @@
-
 package com.traceback.traceback.controller;
 
 import com.traceback.traceback.dto.MatchingResponse;
@@ -11,7 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/lost-reports")
+@RequestMapping("/api")
 public class MatchingController {
 
     private final MatchingService matchingService;
@@ -20,7 +19,17 @@ public class MatchingController {
         this.matchingService = matchingService;
     }
 
-    @GetMapping("/{reportId}/matches")
+    @GetMapping("/matches")
+    public ResponseEntity<List<MatchingResponse>> getMyMatches(
+            Authentication authentication
+    ) {
+
+        return ResponseEntity.ok(
+                matchingService.getMyMatches(authentication.getName())
+        );
+    }
+
+    @GetMapping("/lost-reports/{reportId}/matches")
     public ResponseEntity<List<MatchingResponse>> getMatches(
             @PathVariable String reportId,
             Authentication authentication

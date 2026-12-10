@@ -24,6 +24,8 @@ public class FoundItem {
     private String userName;
 
     private String status;
+    private boolean archived;
+    private LocalDateTime archivedAt;
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -73,6 +75,14 @@ public class FoundItem {
 
     public String getStatus() {
         return status;
+    }
+
+    public boolean isArchived() {
+        return archived;
+    }
+
+    public LocalDateTime getArchivedAt() {
+        return archivedAt;
     }
 
     public LocalDateTime getCreatedAt() {
@@ -125,6 +135,14 @@ public class FoundItem {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public void setArchived(boolean archived) {
+        this.archived = archived;
+    }
+
+    public void setArchivedAt(LocalDateTime archivedAt) {
+        this.archivedAt = archivedAt;
     }
 
     public void setCreatedAt(LocalDateTime createdAt) {

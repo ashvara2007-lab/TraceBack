@@ -25,4 +25,6 @@ public interface NotificationRepository
     );
 
     long countByRecipientIdAndReadFalse(String recipientId);
+
+    void deleteByRecipientId(String recipientId);
 }

@@ -7,10 +7,12 @@ import com.traceback.traceback.model.FoundItem;
 import com.traceback.traceback.model.ItemRequest;
 import com.traceback.traceback.model.LostReport;
 import com.traceback.traceback.model.RequestStatus;
+import com.traceback.traceback.model.User;
 
 import com.traceback.traceback.repository.FoundItemRepository;
 import com.traceback.traceback.repository.ItemRequestRepository;
 import com.traceback.traceback.repository.LostReportRepository;
+import com.traceback.traceback.repository.UserRepository;
 
 import org.bson.types.ObjectId;
 
@@ -35,19 +37,25 @@ public class ImageService {
     private final LostReportRepository lostReportRepository;
     private final FoundItemRepository foundItemRepository;
     private final ItemRequestRepository itemRequestRepository;
+    private final UserRepository userRepository;
+    private final MatchingService matchingService;
 
     public ImageService(
             GridFsTemplate gridFsTemplate,
             GridFsOperations gridFsOperations,
             LostReportRepository lostReportRepository,
             FoundItemRepository foundItemRepository,
-            ItemRequestRepository itemRequestRepository
+            ItemRequestRepository itemRequestRepository,
+            UserRepository userRepository,
+            MatchingService matchingService
     ) {
         this.gridFsTemplate = gridFsTemplate;
         this.gridFsOperations = gridFsOperations;
         this.lostReportRepository = lostReportRepository;
         this.foundItemRepository = foundItemRepository;
         this.itemRequestRepository = itemRequestRepository;
+        this.userRepository = userRepository;
+        this.matchingService = matchingService;
     }
 
     // 1. Store an uploaded image
@@ -180,7 +188,8 @@ public class ImageService {
 
             for (ItemRequest request : requests) {
 
-                if (request.getStatus() == RequestStatus.ACCEPTED
+                if ((request.getStatus() == RequestStatus.ACCEPTED
+                        || request.getStatus() == RequestStatus.COMPLETED)
                         && isParticipant(request, userId)) {
                     return;
                 }
@@ -203,7 +212,12 @@ public class ImageService {
                 return;
             }
 
-            // Other participant can access after acceptance
+            // Eligible matched claimant can view the found item image
+            if (matchingService.isUserMatchedToFoundItem(userId, foundItem.getId())) {
+                return;
+            }
+
+            // Other participant can access after acceptance or completion
             List<ItemRequest> requests =
                     itemRequestRepository.findByFoundItemId(
                             foundItem.getId()
@@ -211,7 +225,8 @@ public class ImageService {
 
             for (ItemRequest request : requests) {
 
-                if (request.getStatus() == RequestStatus.ACCEPTED
+                if ((request.getStatus() == RequestStatus.ACCEPTED
+                        || request.getStatus() == RequestStatus.COMPLETED)
                         && isParticipant(request, userId)) {
                     return;
                 }
@@ -219,6 +234,20 @@ public class ImageService {
 
             throw new AccessDeniedException(
                     "You are not authorized to access this Found Item image"
+            );
+        }
+
+        // Check whether this image belongs to a User profile avatar
+        User avatarOwner = userRepository
+                .findByAvatarImageId(imageId)
+                .orElse(null);
+
+        if (avatarOwner != null) {
+            if (Objects.equals(avatarOwner.getId(), userId)) {
+                return;
+            }
+            throw new AccessDeniedException(
+                    "You are not authorized to access this profile picture"
             );
         }
 

@@ -14,6 +14,8 @@ import com.traceback.traceback.security.JwtService;
 import com.traceback.traceback.service.FoundItemService;
 import com.traceback.traceback.service.ImageService;
 import com.traceback.traceback.service.LostReportService;
+import com.traceback.traceback.service.MatchingService;
+import com.traceback.traceback.service.PointsService;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -70,6 +72,12 @@ class FoundItemControllerTest {
 
     @MockitoBean
     private LostReportService lostReportService;
+
+    @MockitoBean
+    private MatchingService matchingService;
+
+    @MockitoBean
+    private PointsService pointsService;
 
     @MockitoBean
     private JwtService jwtService;

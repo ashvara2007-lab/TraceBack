@@ -1,6 +1,7 @@
 
 package com.traceback.traceback.dto;
 
+import com.traceback.traceback.model.ItemCategory;
 import com.traceback.traceback.model.RequestStatus;
 import com.traceback.traceback.model.OwnershipVerificationStatus;
 
@@ -11,6 +12,17 @@ public class ItemRequestResponse {
     private String id;
     private String lostReportId;
     private String foundItemId;
+
+    private String lostComplaintNumber;
+    private String lostReportTitle;
+    private String lostReportDescription;
+
+    private String foundNumber;
+    private String foundItemTitle;
+    private String foundItemDescription;
+    private ItemCategory foundItemCategory;
+    private String foundItemLocation;
+    private String foundItemImageId;
 
     private String claimantId;
     private String claimantName;
@@ -159,5 +171,77 @@ public class ItemRequestResponse {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public String getLostComplaintNumber() {
+        return lostComplaintNumber;
+    }
+
+    public void setLostComplaintNumber(String lostComplaintNumber) {
+        this.lostComplaintNumber = lostComplaintNumber;
+    }
+
+    public String getLostReportTitle() {
+        return lostReportTitle;
+    }
+
+    public void setLostReportTitle(String lostReportTitle) {
+        this.lostReportTitle = lostReportTitle;
+    }
+
+    public String getLostReportDescription() {
+        return lostReportDescription;
+    }
+
+    public void setLostReportDescription(String lostReportDescription) {
+        this.lostReportDescription = lostReportDescription;
+    }
+
+    public String getFoundNumber() {
+        return foundNumber;
+    }
+
+    public void setFoundNumber(String foundNumber) {
+        this.foundNumber = foundNumber;
+    }
+
+    public String getFoundItemTitle() {
+        return foundItemTitle;
+    }
+
+    public void setFoundItemTitle(String foundItemTitle) {
+        this.foundItemTitle = foundItemTitle;
+    }
+
+    public String getFoundItemDescription() {
+        return foundItemDescription;
+    }
+
+    public void setFoundItemDescription(String foundItemDescription) {
+        this.foundItemDescription = foundItemDescription;
+    }
+
+    public ItemCategory getFoundItemCategory() {
+        return foundItemCategory;
+    }
+
+    public void setFoundItemCategory(ItemCategory foundItemCategory) {
+        this.foundItemCategory = foundItemCategory;
+    }
+
+    public String getFoundItemLocation() {
+        return foundItemLocation;
+    }
+
+    public void setFoundItemLocation(String foundItemLocation) {
+        this.foundItemLocation = foundItemLocation;
+    }
+
+    public String getFoundItemImageId() {
+        return foundItemImageId;
+    }
+
+    public void setFoundItemImageId(String foundItemImageId) {
+        this.foundItemImageId = foundItemImageId;
     }
 }

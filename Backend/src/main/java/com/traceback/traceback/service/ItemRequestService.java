@@ -34,19 +34,25 @@ public class ItemRequestService {
     private final FoundItemRepository foundItemRepository;
     private final UserRepository userRepository;
     private final NotificationService notificationService;
+    private final MatchingService matchingService;
+    private final PointsService pointsService;
 
     public ItemRequestService(
             ItemRequestRepository itemRequestRepository,
             LostReportRepository lostReportRepository,
             FoundItemRepository foundItemRepository,
             UserRepository userRepository,
-            NotificationService notificationService
+            NotificationService notificationService,
+            MatchingService matchingService,
+            PointsService pointsService
     ) {
         this.itemRequestRepository = itemRequestRepository;
         this.lostReportRepository = lostReportRepository;
         this.foundItemRepository = foundItemRepository;
         this.userRepository = userRepository;
         this.notificationService = notificationService;
+        this.matchingService = matchingService;
+        this.pointsService = pointsService;
     }
 
     // 1. Create a claim request
@@ -77,13 +83,13 @@ public class ItemRequestService {
             );
         }
 
-        if (!"OPEN".equals(lostReport.getStatus())) {
+        if (lostReport.isArchived() || !"OPEN".equals(lostReport.getStatus())) {
             throw new IllegalArgumentException(
                     "This Lost Report is no longer open"
             );
         }
 
-        if (!"AVAILABLE".equals(foundItem.getStatus())) {
+        if (foundItem.isArchived() || !"AVAILABLE".equals(foundItem.getStatus())) {
             throw new IllegalArgumentException(
                     "This Found Item is no longer available"
             );
@@ -136,7 +142,7 @@ public class ItemRequestService {
 
         ItemRequest saved = itemRequestRepository.save(itemRequest);
 
-        notificationService.createNotification(
+        notifyRequestEvent(
                 saved.getFinderId(),
                 "New Claim Request",
                 claimant.getName()
@@ -301,6 +307,8 @@ public class ItemRequestService {
 
         foundItemRepository.save(foundItem);
         lostReportRepository.save(lostReport);
+        matchingService.removeMatchesForFoundItem(foundItem.getId());
+        matchingService.removeMatchesForLostReport(lostReport.getId());
 
         List<ItemRequest> otherRequests =
                 itemRequestRepository.findByFoundItemIdAndStatus(
@@ -396,9 +404,10 @@ public class ItemRequestService {
         ItemRequest saved = itemRequestRepository.save(request);
 
         if (saved.getStatus() == RequestStatus.COMPLETED) {
+            awardPointsForCompletedReturn(saved);
             notifyReturnCompleted(saved);
         } else {
-            notificationService.createNotification(
+            notifyRequestEvent(
                     saved.getClaimantId(),
                     "Item Handover Confirmed",
                     "The finder has confirmed handing over the item. Please confirm receipt once you have received it.",
@@ -439,9 +448,10 @@ public class ItemRequestService {
         ItemRequest saved = itemRequestRepository.save(request);
 
         if (saved.getStatus() == RequestStatus.COMPLETED) {
+            awardPointsForCompletedReturn(saved);
             notifyReturnCompleted(saved);
         } else {
-            notificationService.createNotification(
+            notifyRequestEvent(
                     saved.getFinderId(),
                     "Item Receipt Confirmed",
                     "The claimant has confirmed receiving the item. Waiting for your handover confirmation to complete the return.",
@@ -475,9 +485,13 @@ public class ItemRequestService {
         }
 
         foundItem.setStatus("RETURNED");
+        foundItem.setArchived(true);
+        foundItem.setArchivedAt(now);
         foundItem.setUpdatedAt(now);
 
         lostReport.setStatus("CLOSED");
+        lostReport.setArchived(true);
+        lostReport.setArchivedAt(now);
         lostReport.setUpdatedAt(now);
 
         request.setStatus(RequestStatus.COMPLETED);
@@ -486,12 +500,23 @@ public class ItemRequestService {
 
         foundItemRepository.save(foundItem);
         lostReportRepository.save(lostReport);
+        matchingService.removeMatchesForFoundItem(foundItem.getId());
+        matchingService.removeMatchesForLostReport(lostReport.getId());
+    }
+
+    private void awardPointsForCompletedReturn(ItemRequest savedRequest) {
+        FoundItem foundItem = foundItemRepository.findById(savedRequest.getFoundItemId()).orElse(null);
+        LostReport lostReport = lostReportRepository.findById(savedRequest.getLostReportId()).orElse(null);
+        PointsService.LostReportSummary summary = lostReport != null
+                ? new PointsService.LostReportSummary(lostReport.getComplaintNumber(), lostReport.getTitle())
+                : null;
+        pointsService.awardReturnCompleted(savedRequest, foundItem, summary);
     }
 
     // 11. Notify both participants after return completion
     private void notifyReturnCompleted(ItemRequest request) {
 
-        notificationService.createNotification(
+        notifyRequestEvent(
                 request.getFinderId(),
                 "Item Return Completed",
                 "Both participants have confirmed the handover. The Lost and Found process is now complete.",
@@ -499,12 +524,35 @@ public class ItemRequestService {
                 request.getId()
         );
 
-        notificationService.createNotification(
+        notifyRequestEvent(
                 request.getClaimantId(),
                 "Item Return Completed",
                 "Both participants have confirmed the handover. The Lost and Found process is now complete.",
                 "RETURN_COMPLETED",
                 request.getId()
+        );
+    }
+
+    private void notifyRequestEvent(
+            String recipientId,
+            String title,
+            String message,
+            String type,
+            String relatedRequestId
+    ) {
+        if (recipientId == null) {
+            return;
+        }
+        User recipient = userRepository.findById(recipientId).orElse(null);
+        if (recipient != null && !recipient.isRequestNotificationsEnabled()) {
+            return;
+        }
+        notificationService.createNotification(
+                recipientId,
+                title,
+                message,
+                type,
+                relatedRequestId
         );
     }
 
@@ -639,7 +687,7 @@ public class ItemRequestService {
 
     private ItemRequestResponse mapToResponse(ItemRequest request) {
 
-        return new ItemRequestResponse(
+        ItemRequestResponse response = new ItemRequestResponse(
                 request.getId(),
                 request.getLostReportId(),
                 request.getFoundItemId(),
@@ -661,5 +709,22 @@ public class ItemRequestService {
                 request.getCreatedAt(),
                 request.getUpdatedAt()
         );
+
+        lostReportRepository.findById(request.getLostReportId()).ifPresent(lost -> {
+            response.setLostComplaintNumber(lost.getComplaintNumber());
+            response.setLostReportTitle(lost.getTitle());
+            response.setLostReportDescription(lost.getDescription());
+        });
+
+        foundItemRepository.findById(request.getFoundItemId()).ifPresent(found -> {
+            response.setFoundNumber(found.getFoundNumber());
+            response.setFoundItemTitle(found.getTitle());
+            response.setFoundItemDescription(found.getDescription());
+            response.setFoundItemCategory(found.getCategory());
+            response.setFoundItemLocation(found.getLocation());
+            response.setFoundItemImageId(found.getImageId());
+        });
+
+        return response;
     }
 }

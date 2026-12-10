@@ -38,6 +38,18 @@ public class NotificationService {
             String type,
             String relatedRequestId
     ) {
+        createNotification(recipientId, title, message, type, relatedRequestId, null, null);
+    }
+
+    public void createNotification(
+            String recipientId,
+            String title,
+            String message,
+            String type,
+            String relatedRequestId,
+            String relatedLostReportId,
+            String relatedFoundItemId
+    ) {
 
         Notification notification = new Notification();
 
@@ -46,6 +58,8 @@ public class NotificationService {
         notification.setMessage(message);
         notification.setType(type);
         notification.setRelatedRequestId(relatedRequestId);
+        notification.setRelatedLostReportId(relatedLostReportId);
+        notification.setRelatedFoundItemId(relatedFoundItemId);
         notification.setRead(false);
         notification.setCreatedAt(LocalDateTime.now());
 
@@ -148,6 +162,8 @@ public class NotificationService {
                 notification.getMessage(),
                 notification.getType(),
                 notification.getRelatedRequestId(),
+                notification.getRelatedLostReportId(),
+                notification.getRelatedFoundItemId(),
                 notification.isRead(),
                 notification.getCreatedAt()
         );

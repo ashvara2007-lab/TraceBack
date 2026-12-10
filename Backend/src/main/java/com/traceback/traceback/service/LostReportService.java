@@ -36,19 +36,22 @@ public class LostReportService {
     private final ItemRequestRepository itemRequestRepository;
     private final MongoTemplate mongoTemplate;
     private final ImageService imageService;
+    private final MatchingService matchingService;
 
     public LostReportService(
             LostReportRepository lostReportRepository,
             UserRepository userRepository,
             ItemRequestRepository itemRequestRepository,
             MongoTemplate mongoTemplate,
-            ImageService imageService
+            ImageService imageService,
+            MatchingService matchingService
     ) {
         this.lostReportRepository = lostReportRepository;
         this.userRepository = userRepository;
         this.itemRequestRepository = itemRequestRepository;
         this.mongoTemplate = mongoTemplate;
         this.imageService = imageService;
+        this.matchingService = matchingService;
     }
 
     private long generateSequence(String counterId) {
@@ -112,6 +115,8 @@ public class LostReportService {
 
         LostReport saved = lostReportRepository.save(report);
 
+        matchingService.syncMatchesForLostReport(saved);
+
         return mapToResponse(saved);
     }
 
@@ -119,6 +124,7 @@ public class LostReportService {
 
         return lostReportRepository.findAll()
                 .stream()
+                .filter(report -> !report.isArchived() && !"CLOSED".equals(report.getStatus()))
                 .map(this::mapToResponse)
                 .toList();
     }
@@ -178,6 +184,7 @@ public class LostReportService {
             imageService.deleteImage(report.getImageId());
         }
 
+        matchingService.removeMatchesForLostReport(report.getId());
         lostReportRepository.delete(report);
     }
 

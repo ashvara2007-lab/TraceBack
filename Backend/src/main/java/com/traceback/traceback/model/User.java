@@ -4,6 +4,8 @@ package com.traceback.traceback.model;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.time.LocalDateTime;
+
 @Document(collection = "users")
 public class User {
 
@@ -16,6 +18,22 @@ public class User {
 
     // Private contact information
     private String phoneNumber;
+
+    // Campus profile details
+    private String department;
+    private String academicYear;
+    private String studentId;
+    private String avatarImageId;
+
+    // Contribution points
+    private int totalPoints;
+
+    // Notification preferences
+    private boolean matchNotificationsEnabled = true;
+    private boolean requestNotificationsEnabled = true;
+
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 
     public User() {
     }
@@ -46,6 +64,42 @@ public class User {
         return phoneNumber;
     }
 
+    public String getDepartment() {
+        return department;
+    }
+
+    public String getAcademicYear() {
+        return academicYear;
+    }
+
+    public String getStudentId() {
+        return studentId;
+    }
+
+    public String getAvatarImageId() {
+        return avatarImageId;
+    }
+
+    public int getTotalPoints() {
+        return totalPoints;
+    }
+
+    public boolean isMatchNotificationsEnabled() {
+        return matchNotificationsEnabled;
+    }
+
+    public boolean isRequestNotificationsEnabled() {
+        return requestNotificationsEnabled;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public LocalDateTime getUpdatedAt() {
+        return updatedAt;
+    }
+
     public void setId(String id) {
         this.id = id;
     }
@@ -64,5 +118,41 @@ public class User {
 
     public void setPhoneNumber(String phoneNumber) {
         this.phoneNumber = phoneNumber;
+    }
+
+    public void setDepartment(String department) {
+        this.department = department;
+    }
+
+    public void setAcademicYear(String academicYear) {
+        this.academicYear = academicYear;
+    }
+
+    public void setStudentId(String studentId) {
+        this.studentId = studentId;
+    }
+
+    public void setAvatarImageId(String avatarImageId) {
+        this.avatarImageId = avatarImageId;
+    }
+
+    public void setTotalPoints(int totalPoints) {
+        this.totalPoints = totalPoints;
+    }
+
+    public void setMatchNotificationsEnabled(boolean matchNotificationsEnabled) {
+        this.matchNotificationsEnabled = matchNotificationsEnabled;
+    }
+
+    public void setRequestNotificationsEnabled(boolean requestNotificationsEnabled) {
+        this.requestNotificationsEnabled = requestNotificationsEnabled;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
+    public void setUpdatedAt(LocalDateTime updatedAt) {
+        this.updatedAt = updatedAt;
     }
 }

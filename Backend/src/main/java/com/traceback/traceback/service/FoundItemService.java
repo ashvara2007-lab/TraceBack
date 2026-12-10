@@ -36,19 +36,25 @@ public class FoundItemService {
     private final ItemRequestRepository itemRequestRepository;
     private final MongoTemplate mongoTemplate;
     private final ImageService imageService;
+    private final MatchingService matchingService;
+    private final PointsService pointsService;
 
     public FoundItemService(
             FoundItemRepository foundItemRepository,
             UserRepository userRepository,
             ItemRequestRepository itemRequestRepository,
             MongoTemplate mongoTemplate,
-            ImageService imageService
+            ImageService imageService,
+            MatchingService matchingService,
+            PointsService pointsService
     ) {
         this.foundItemRepository = foundItemRepository;
         this.userRepository = userRepository;
         this.itemRequestRepository = itemRequestRepository;
         this.mongoTemplate = mongoTemplate;
         this.imageService = imageService;
+        this.matchingService = matchingService;
+        this.pointsService = pointsService;
     }
 
     private long generateSequence(String counterId) {
@@ -114,6 +120,9 @@ public class FoundItemService {
 
         FoundItem saved = foundItemRepository.save(item);
 
+        pointsService.awardFoundItemReported(user, saved);
+        matchingService.syncMatchesForFoundItem(saved);
+
         return mapToResponse(saved);
     }
 
@@ -121,6 +130,7 @@ public class FoundItemService {
 
         return foundItemRepository.findAll()
                 .stream()
+                .filter(item -> !item.isArchived() && !"RETURNED".equals(item.getStatus()))
                 .map(this::mapToResponse)
                 .toList();
     }
@@ -178,6 +188,7 @@ public class FoundItemService {
 
         imageService.deleteImage(item.getImageId());
 
+        matchingService.removeMatchesForFoundItem(item.getId());
         foundItemRepository.delete(item);
     }
 

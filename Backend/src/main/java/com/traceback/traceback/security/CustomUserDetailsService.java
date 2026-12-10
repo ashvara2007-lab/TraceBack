@@ -18,13 +18,20 @@ public class CustomUserDetailsService implements UserDetailsService {
     }
 
     @Override
-    public UserDetails loadUserByUsername(String email)
+    public UserDetails loadUserByUsername(String identifier)
             throws UsernameNotFoundException {
 
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException(
-                        "User not found"
-                ));
+        String trimmed = identifier == null ? "" : identifier.trim();
+
+        User user = trimmed.contains("@")
+                ? userRepository.findByEmail(trimmed.toLowerCase()).orElse(null)
+                : userRepository.findByPhoneNumber(trimmed)
+                        .or(() -> userRepository.findByEmail(trimmed.toLowerCase()))
+                        .orElse(null);
+
+        if (user == null) {
+            throw new UsernameNotFoundException("User not found");
+        }
 
         return org.springframework.security.core.userdetails.User
                 .withUsername(user.getEmail())

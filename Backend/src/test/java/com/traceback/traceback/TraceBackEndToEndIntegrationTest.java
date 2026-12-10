@@ -344,7 +344,7 @@ class TraceBackEndToEndIntegrationTest {
                 .andExpect(status().isNoContent());
         assertThat(foundItemRepository.findById(tempFoundId)).isEmpty();
 
-        // 5. Protected Image Access BEFORE acceptance
+        // 5. Protected Image Access BEFORE acceptance (matched claimant can view; outsider denied)
         mockMvc.perform(get("/api/images/" + foundImageId))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/images/" + foundImageId)
@@ -354,7 +354,9 @@ class TraceBackEndToEndIntegrationTest {
                 .andExpect(content().bytes(SAMPLE_PNG));
         mockMvc.perform(get("/api/images/" + foundImageId)
                         .header("Authorization", "Bearer " + claimantToken))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isOk())
+                .andExpect(content().contentType(MediaType.IMAGE_PNG))
+                .andExpect(content().bytes(SAMPLE_PNG));
         mockMvc.perform(get("/api/images/" + foundImageId)
                         .header("Authorization", "Bearer " + outsiderToken))
                 .andExpect(status().isForbidden());
