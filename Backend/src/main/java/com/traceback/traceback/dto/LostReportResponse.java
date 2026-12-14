@@ -10,6 +10,8 @@ public class LostReportResponse {
     private String complaintNumber;
     private String title;
     private String description;
+    private String brand;
+    private String distinguishingFeatures;
     private ItemCategory category;
     private String location;
     private LocalDateTime lostDate;
@@ -61,6 +63,22 @@ public class LostReportResponse {
 
     public String getDescription() {
         return description;
+    }
+
+    public String getBrand() {
+        return brand;
+    }
+
+    public String getDistinguishingFeatures() {
+        return distinguishingFeatures;
+    }
+
+    public void setBrand(String brand) {
+        this.brand = brand;
+    }
+
+    public void setDistinguishingFeatures(String distinguishingFeatures) {
+        this.distinguishingFeatures = distinguishingFeatures;
     }
 
     public ItemCategory getCategory() {

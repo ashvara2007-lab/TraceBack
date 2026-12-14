@@ -19,6 +19,7 @@ public class ItemMatch {
     private String foundOwnerId;
 
     private int matchScore;
+    private String confidenceLevel;
     private String matchExplanation;
 
     private boolean notified;
@@ -51,6 +52,10 @@ public class ItemMatch {
 
     public int getMatchScore() {
         return matchScore;
+    }
+
+    public String getConfidenceLevel() {
+        return confidenceLevel;
     }
 
     public String getMatchExplanation() {
@@ -91,6 +96,10 @@ public class ItemMatch {
 
     public void setMatchScore(int matchScore) {
         this.matchScore = matchScore;
+    }
+
+    public void setConfidenceLevel(String confidenceLevel) {
+        this.confidenceLevel = confidenceLevel;
     }
 
     public void setMatchExplanation(String matchExplanation) {

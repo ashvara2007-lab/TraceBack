@@ -19,6 +19,8 @@ public class UserProfileResponse {
     private LocalDateTime createdAt;
     private List<String> departmentOptions;
     private List<String> academicYearOptions;
+    private String authProvider = "LOCAL";
+    private boolean hasPassword = true;
 
     public UserProfileResponse(
             String userId,
@@ -117,6 +119,22 @@ public class UserProfileResponse {
 
     public LocalDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    public String getAuthProvider() {
+        return authProvider;
+    }
+
+    public void setAuthProvider(String authProvider) {
+        this.authProvider = authProvider;
+    }
+
+    public boolean isHasPassword() {
+        return hasPassword;
+    }
+
+    public void setHasPassword(boolean hasPassword) {
+        this.hasPassword = hasPassword;
     }
 
     public List<String> getDepartmentOptions() {

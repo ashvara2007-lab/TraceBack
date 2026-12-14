@@ -15,6 +15,9 @@ public class User {
     private String name;
     private String email;
     private String password;
+    private String authProvider;
+    private String googleSubject;
+    private boolean emailVerified;
 
     // Private contact information
     private String phoneNumber;
@@ -58,6 +61,18 @@ public class User {
 
     public String getPassword() {
         return password;
+    }
+
+    public String getAuthProvider() {
+        return authProvider;
+    }
+
+    public String getGoogleSubject() {
+        return googleSubject;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
     }
 
     public String getPhoneNumber() {
@@ -114,6 +129,18 @@ public class User {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public void setAuthProvider(String authProvider) {
+        this.authProvider = authProvider;
+    }
+
+    public void setGoogleSubject(String googleSubject) {
+        this.googleSubject = googleSubject;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
     }
 
     public void setPhoneNumber(String phoneNumber) {

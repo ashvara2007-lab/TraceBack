@@ -25,8 +25,11 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class LostReportService {
@@ -103,6 +106,8 @@ public class LostReportService {
         report.setComplaintNumber(generateComplaintNumber());
         report.setTitle(request.getTitle().trim());
         report.setDescription(request.getDescription().trim());
+        report.setBrand(trimToNull(request.getBrand()));
+        report.setDistinguishingFeatures(trimToNull(request.getDistinguishingFeatures()));
         report.setCategory(request.getCategory());
         report.setLocation(request.getLocation().name());
         report.setLostDate(request.getLostDate());
@@ -125,6 +130,59 @@ public class LostReportService {
         return lostReportRepository.findAll()
                 .stream()
                 .filter(report -> !report.isArchived() && !"CLOSED".equals(report.getStatus()))
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    public List<LostReportResponse> searchReports(
+            String q,
+            String category,
+            String location,
+            String brand,
+            String status,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String sort
+    ) {
+        String query = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+        String brandFilter = brand == null ? "" : brand.trim().toLowerCase(Locale.ROOT);
+        String locationFilter = location == null ? "" : location.trim().toUpperCase(Locale.ROOT);
+        String statusFilter = status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
+        com.traceback.traceback.model.ItemCategory categoryFilter =
+                (category == null || category.isBlank()) ? null : com.traceback.traceback.model.ItemCategory.fromValue(category);
+
+        Comparator<LostReport> comparator = switch (sort == null ? "" : sort.trim().toLowerCase(Locale.ROOT)) {
+            case "oldest" -> Comparator.comparing(LostReport::getLostDate, Comparator.nullsLast(Comparator.naturalOrder()));
+            case "title" -> Comparator.comparing(LostReport::getTitle, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
+            default -> Comparator.comparing(LostReport::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()));
+        };
+
+        return lostReportRepository.findAll()
+                .stream()
+                .filter(report -> !report.isArchived() && !"CLOSED".equals(report.getStatus()))
+                .filter(report -> categoryFilter == null || report.getCategory() == categoryFilter)
+                .filter(report -> locationFilter.isEmpty() || (report.getLocation() != null && report.getLocation().equalsIgnoreCase(locationFilter)))
+                .filter(report -> statusFilter.isEmpty() || (report.getStatus() != null && report.getStatus().equalsIgnoreCase(statusFilter)))
+                .filter(report -> brandFilter.isEmpty() || (report.getBrand() != null && report.getBrand().toLowerCase(Locale.ROOT).contains(brandFilter)))
+                .filter(report -> fromDate == null || (report.getLostDate() != null && !report.getLostDate().toLocalDate().isBefore(fromDate)))
+                .filter(report -> toDate == null || (report.getLostDate() != null && !report.getLostDate().toLocalDate().isAfter(toDate)))
+                .filter(report -> {
+                    if (query.isEmpty()) {
+                        return true;
+                    }
+                    String haystack = String.join(" ",
+                            safe(report.getComplaintNumber()),
+                            safe(report.getTitle()),
+                            safe(report.getDescription()),
+                            safe(report.getBrand()),
+                            safe(report.getDistinguishingFeatures()),
+                            report.getCategory() != null ? report.getCategory().name() + " " + report.getCategory().getDisplayName() : "",
+                            safe(report.getLocation()),
+                            safe(report.getStatus())
+                    ).toLowerCase(Locale.ROOT);
+                    return haystack.contains(query);
+                })
+                .sorted(comparator)
                 .map(this::mapToResponse)
                 .toList();
     }
@@ -190,7 +248,7 @@ public class LostReportService {
 
     private LostReportResponse mapToResponse(LostReport report) {
 
-        return new LostReportResponse(
+        LostReportResponse response = new LostReportResponse(
                 report.getId(),
                 report.getComplaintNumber(),
                 report.getTitle(),
@@ -204,5 +262,19 @@ public class LostReportService {
                 report.getStatus(),
                 report.getCreatedAt()
         );
+        response.setBrand(report.getBrand());
+        response.setDistinguishingFeatures(report.getDistinguishingFeatures());
+        return response;
+    }
+
+    private String trimToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+
+    private String safe(String value) {
+        return value == null ? "" : value;
     }
 }

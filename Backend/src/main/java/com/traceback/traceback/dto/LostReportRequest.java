@@ -16,6 +16,10 @@ public class LostReportRequest {
     @NotBlank(message = "Description is required")
     private String description;
 
+    private String brand;
+
+    private String distinguishingFeatures;
+
     @NotNull(message = "Category is required")
     private ItemCategory category;
 
@@ -36,6 +40,14 @@ public class LostReportRequest {
         return description;
     }
 
+    public String getBrand() {
+        return brand;
+    }
+
+    public String getDistinguishingFeatures() {
+        return distinguishingFeatures;
+    }
+
     public ItemCategory getCategory() {
         return category;
     }
@@ -54,6 +66,14 @@ public class LostReportRequest {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public void setBrand(String brand) {
+        this.brand = brand;
+    }
+
+    public void setDistinguishingFeatures(String distinguishingFeatures) {
+        this.distinguishingFeatures = distinguishingFeatures;
     }
 
     public void setCategory(ItemCategory category) {

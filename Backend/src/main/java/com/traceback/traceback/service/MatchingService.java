@@ -40,11 +40,54 @@ public class MatchingService {
     );
 
     private static final List<Set<ItemCategory>> RELATED_CATEGORIES = List.of(
-            Set.of(ItemCategory.ACCESSORIES, ItemCategory.WALLET_AND_PURSE, ItemCategory.KEYS),
+            Set.of(ItemCategory.ACCESSORIES, ItemCategory.KEYS, ItemCategory.DOCUMENTS),
             Set.of(ItemCategory.ELECTRONICS, ItemCategory.ACCESSORIES),
-            Set.of(ItemCategory.BOOKS_AND_NOTES, ItemCategory.DOCUMENTS, ItemCategory.ID_CARDS),
+            Set.of(ItemCategory.BOOKS_AND_NOTES, ItemCategory.DOCUMENTS),
             Set.of(ItemCategory.BAGS, ItemCategory.PERSONAL_ITEMS),
-            Set.of(ItemCategory.WATER_BOTTLES, ItemCategory.PERSONAL_ITEMS)
+            Set.of(ItemCategory.WATER_BOTTLES, ItemCategory.PERSONAL_ITEMS),
+            Set.of(ItemCategory.SPORTS_EQUIPMENT, ItemCategory.BAGS, ItemCategory.CLOTHING)
+    );
+
+    private static final Map<String, String> COMPOUND_PHRASES = Map.ofEntries(
+            Map.entry("one plus", "oneplus"),
+            Map.entry("ear buds", "earbuds"),
+            Map.entry("ear phones", "earphones"),
+            Map.entry("head phones", "headphones"),
+            Map.entry("neck band", "neckband"),
+            Map.entry("power bank", "powerbank"),
+            Map.entry("id card", "idcard"),
+            Map.entry("water bottle", "waterbottle"),
+            Map.entry("key chain", "keychain"),
+            Map.entry("key ring", "keyring"),
+            Map.entry("smart watch", "smartwatch"),
+            Map.entry("ray ban", "rayban"),
+            Map.entry("air pods", "airpods")
+    );
+
+    private static final List<Set<String>> SYNONYM_GROUPS = List.of(
+            Set.of("earbud", "earphone", "headphone", "headset", "airpod", "pod", "neckband", "tws", "airdope", "bud"),
+            Set.of("wireles", "wireless", "bluetooth", "bt", "cordless"),
+            Set.of("bag", "backpack", "rucksack", "knapsack", "satchel", "tote", "luggage", "suitcase", "duffel", "sack"),
+            Set.of("wallet", "purse", "cardholder", "billfold", "clutch", "pouch"),
+            Set.of("bottle", "waterbottle", "flask", "thermos", "tumbler", "sipper", "canteen", "hydroflask"),
+            Set.of("glass", "glasses", "glasse", "eyeglass", "eyeglasse", "spectacle", "spectacl", "spec", "sunglass", "sunglasse", "goggle", "frame"),
+            Set.of("charger", "adapter", "adaptor", "cable", "cord", "powerbank", "brick"),
+            Set.of("notebook", "book", "register", "diary", "binder", "journal", "textbook", "copy"),
+            Set.of("pen", "pencil", "stationery", "stylus", "marker"),
+            Set.of("key", "keychain", "keyring", "fob", "lanyard"),
+            Set.of("id", "idcard", "identity", "card", "badge", "passport", "license", "permit", "document", "certificate"),
+            Set.of("jacket", "hoodie", "sweater", "sweatshirt", "coat", "pullover", "cardigan", "blazer"),
+            Set.of("shoe", "sneaker", "footwear", "boot", "sandal", "trainer"),
+            Set.of("watch", "smartwatch", "timepiece", "band", "tracker"),
+            Set.of("umbrella", "parasol", "brolly"),
+            Set.of("phone", "mobile", "smartphone", "cellphone", "iphone", "handset"),
+            Set.of("laptop", "macbook", "chromebook", "ultrabook", "computer"),
+            Set.of("spectacle", "spec", "frame"),
+            Set.of("red", "crimson", "scarlet", "maroon"),
+            Set.of("blue", "navy", "cobalt", "azure"),
+            Set.of("grey", "gray", "charcoal", "slate"),
+            Set.of("silver", "metallic", "chrome", "steel"),
+            Set.of("black", "dark", "ebony", "jet")
     );
 
     private static final List<Set<String>> RELATED_LOCATIONS = List.of(
@@ -278,6 +321,7 @@ public class MatchingService {
 
         if (existing != null) {
             existing.setMatchScore(result.score);
+            existing.setConfidenceLevel(result.confidenceLevel);
             existing.setMatchExplanation(result.explanation);
             existing.setUpdatedAt(now);
             ItemMatch saved = itemMatchRepository.save(existing);
@@ -293,6 +337,7 @@ public class MatchingService {
         match.setLostOwnerId(lostReport.getUserId());
         match.setFoundOwnerId(foundItem.getUserId());
         match.setMatchScore(result.score);
+        match.setConfidenceLevel(result.confidenceLevel);
         match.setMatchExplanation(result.explanation);
         match.setNotified(true);
         match.setCreatedAt(now);
@@ -348,12 +393,18 @@ public class MatchingService {
             return null;
         }
 
-        double nameSim = computeTitleSimilarity(lostReport.getTitle(), foundItem.getTitle());
+        double nameSim = computeTitleSimilarity(
+                combineParts(lostReport.getTitle(), lostReport.getBrand()),
+                combineParts(foundItem.getTitle(), foundItem.getBrand())
+        );
         if (nameSim < minTitleSimilarity) {
             return null;
         }
 
-        double descSim = computeDescriptionSimilarity(lostReport.getDescription(), foundItem.getDescription());
+        double descSim = computeDescriptionSimilarity(
+                combineParts(lostReport.getDescription(), lostReport.getDistinguishingFeatures()),
+                combineParts(foundItem.getDescription(), foundItem.getDistinguishingFeatures())
+        );
         double categorySim = computeCategorySimilarity(lostReport.getCategory(), foundItem.getCategory());
         double locationSim = computeLocationSimilarity(lostReport.getLocation(), foundItem.getLocation());
 
@@ -372,16 +423,45 @@ public class MatchingService {
             rawScore *= 0.65;
         }
 
+        // Brand alignment bonus / mismatch safeguard when both items explicitly state a brand
+        if (hasText(lostReport.getBrand()) && hasText(foundItem.getBrand())) {
+            double brandSim = computeTitleSimilarity(lostReport.getBrand(), foundItem.getBrand());
+            if (brandSim >= 0.85) {
+                rawScore += 5.0;
+            } else if (brandSim < 0.40) {
+                rawScore -= 12.0;
+            }
+        }
+
+        // Date proximity adjustment within configured window
+        if (daysApart <= 1) {
+            rawScore += 3.0;
+        } else if (daysApart >= 4) {
+            rawScore -= 4.0;
+        }
+
         int finalScore = (int) Math.round(Math.min(100.0, Math.max(0.0, rawScore)));
         if (finalScore < minScore) {
             return null;
         }
 
-        String explanation = buildExplanation(nameSim, descSim, categorySim, locationSim, daysApart);
-        return new MatchScoreResult(finalScore, explanation);
+        String confidence = computeConfidenceLevel(finalScore);
+        String explanation = buildExplanation(confidence, nameSim, descSim, categorySim, locationSim, daysApart);
+        return new MatchScoreResult(finalScore, confidence, explanation);
+    }
+
+    public static String computeConfidenceLevel(int score) {
+        if (score >= 82) {
+            return "HIGH";
+        }
+        if (score >= 68) {
+            return "MEDIUM";
+        }
+        return "LOW";
     }
 
     private String buildExplanation(
+            String confidence,
             double nameSim,
             double descSim,
             double categorySim,
@@ -389,9 +469,15 @@ public class MatchingService {
             long daysApart
     ) {
         List<String> parts = new ArrayList<>();
+        String confidenceText = switch (confidence) {
+            case "HIGH" -> "High confidence";
+            case "MEDIUM" -> "Medium confidence";
+            default -> "Low confidence";
+        };
+        parts.add(confidenceText);
         parts.add("Name match " + Math.round(nameSim * 100) + "%");
         if (descSim > 0.1) {
-            parts.add("Description match " + Math.round(descSim * 100) + "%");
+            parts.add("Details match " + Math.round(descSim * 100) + "%");
         }
         if (categorySim == 1.0) {
             parts.add("Same category");
@@ -405,6 +491,20 @@ public class MatchingService {
         }
         parts.add(daysApart == 0 ? "Same day" : daysApart + (daysApart == 1 ? " day apart" : " days apart"));
         return String.join(" · ", parts);
+    }
+
+    private String combineParts(String primary, String secondary) {
+        if (!hasText(secondary)) {
+            return primary == null ? "" : primary;
+        }
+        if (!hasText(primary)) {
+            return secondary;
+        }
+        return primary.trim() + " " + secondary.trim();
+    }
+
+    private boolean hasText(String value) {
+        return value != null && !value.isBlank();
     }
 
     private double computeTitleSimilarity(String a, String b) {
@@ -484,10 +584,14 @@ public class MatchingService {
         if (input == null) {
             return "";
         }
-        return input.toLowerCase(Locale.ROOT)
+        String normalized = input.toLowerCase(Locale.ROOT)
                 .replaceAll("[^a-z0-9\\s]", " ")
                 .replaceAll("\\s+", " ")
                 .trim();
+        for (Map.Entry<String, String> entry : COMPOUND_PHRASES.entrySet()) {
+            normalized = normalized.replace(entry.getKey(), entry.getValue());
+        }
+        return normalized;
     }
 
     private List<String> meaningfulTokens(String normalized, boolean filterStopWords) {
@@ -536,14 +640,43 @@ public class MatchingService {
                     best = 1.0;
                     break;
                 }
+                if (areSynonyms(token, candidate)) {
+                    best = Math.max(best, 0.88);
+                    continue;
+                }
                 double sim = Math.max(jaroWinkler(token, candidate), normalizedLevenshtein(token, candidate));
-                if (sim >= 0.82 && sim > best) {
+                if (sim >= 0.80 && sim > best) {
                     best = sim;
                 }
             }
             total += best;
         }
         return total / source.size();
+    }
+
+    private boolean areSynonyms(String a, String b) {
+        for (Set<String> group : SYNONYM_GROUPS) {
+            boolean hasA = matchesSynonymGroup(group, a);
+            boolean hasB = matchesSynonymGroup(group, b);
+            if (hasA && hasB) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean matchesSynonymGroup(Set<String> group, String token) {
+        if (group.contains(token)) {
+            return true;
+        }
+        if (token.length() >= 4) {
+            for (String member : group) {
+                if (member.length() >= 4 && Math.max(jaroWinkler(token, member), normalizedLevenshtein(token, member)) >= 0.86) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private double normalizedLevenshtein(String s1, String s2) {
@@ -626,7 +759,7 @@ public class MatchingService {
             FoundItem foundItem,
             boolean alreadyRequested
     ) {
-        return new MatchingResponse(
+        MatchingResponse response = new MatchingResponse(
                 match.getId(),
                 lostReport.getId(),
                 lostReport.getComplaintNumber(),
@@ -643,6 +776,14 @@ public class MatchingService {
                 match.getMatchExplanation(),
                 alreadyRequested
         );
+        response.setBrand(foundItem.getBrand());
+        response.setDistinguishingFeatures(foundItem.getDistinguishingFeatures());
+        String confidence = match.getConfidenceLevel();
+        if (confidence == null || confidence.isBlank()) {
+            confidence = computeConfidenceLevel(match.getMatchScore());
+        }
+        response.setConfidenceLevel(confidence);
+        return response;
     }
 
     private User getUser(String email) {
@@ -652,10 +793,12 @@ public class MatchingService {
 
     private static class MatchScoreResult {
         private final int score;
+        private final String confidenceLevel;
         private final String explanation;
 
-        private MatchScoreResult(int score, String explanation) {
+        private MatchScoreResult(int score, String confidenceLevel, String explanation) {
             this.score = score;
+            this.confidenceLevel = confidenceLevel;
             this.explanation = explanation;
         }
     }

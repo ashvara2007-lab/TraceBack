@@ -1,6 +1,7 @@
 
 package com.traceback.traceback.service;
 
+import com.traceback.traceback.dto.HandoverScheduleRequest;
 import com.traceback.traceback.dto.ItemRequestRequest;
 import com.traceback.traceback.dto.ItemRequestResponse;
 import com.traceback.traceback.dto.OwnershipVerificationRequest;
@@ -311,6 +312,7 @@ public class ItemRequestService {
         LocalDateTime now = LocalDateTime.now();
 
         request.setStatus(RequestStatus.ACCEPTED);
+        request.setAcceptedAt(now);
         request.setUpdatedAt(now);
 
         foundItem.setStatus("CLAIMED");
@@ -473,6 +475,50 @@ public class ItemRequestService {
                     saved.getId()
             );
         }
+
+        return mapToResponse(saved);
+    }
+
+    // 9a. Schedule or update optional campus handover meetup
+    public ItemRequestResponse scheduleHandover(
+            String requestId,
+            HandoverScheduleRequest scheduleRequest,
+            String email
+    ) {
+        User actor = getUser(email);
+        ItemRequest request = getRequest(requestId);
+
+        verifyParticipant(request, actor.getId());
+        verifyAccepted(request);
+
+        LocalDateTime now = LocalDateTime.now();
+        request.setScheduledLocation(scheduleRequest.getLocation().name());
+        request.setScheduledAt(scheduleRequest.getScheduledAt());
+        request.setScheduledByUserId(actor.getId());
+        request.setScheduledByName(actor.getName());
+        request.setScheduledNotes(
+                scheduleRequest.getNotes() == null || scheduleRequest.getNotes().isBlank()
+                        ? null
+                        : scheduleRequest.getNotes().trim()
+        );
+        request.setUpdatedAt(now);
+
+        ItemRequest saved = itemRequestRepository.save(request);
+
+        String recipientId = Objects.equals(actor.getId(), request.getFinderId())
+                ? request.getClaimantId()
+                : request.getFinderId();
+        String locationLabel = scheduleRequest.getLocation().name().replace('_', ' ');
+
+        notifyRequestEvent(
+                recipientId,
+                "Handover Appointment Updated",
+                actor.getName() + " proposed meeting at " + locationLabel + " on "
+                        + scheduleRequest.getScheduledAt().toLocalDate() + " at "
+                        + scheduleRequest.getScheduledAt().toLocalTime().withSecond(0).withNano(0) + ".",
+                "HANDOVER_SCHEDULED",
+                saved.getId()
+        );
 
         return mapToResponse(saved);
     }
@@ -851,6 +897,19 @@ public class ItemRequestService {
             response.setFoundItemLocation(found.getLocation());
             response.setFoundItemImageId(found.getImageId());
         });
+
+        response.setAcceptedAt(request.getAcceptedAt());
+        response.setScheduledLocation(request.getScheduledLocation());
+        response.setScheduledAt(request.getScheduledAt());
+        response.setScheduledByName(request.getScheduledByName());
+        response.setScheduledNotes(request.getScheduledNotes());
+        boolean hasActiveQr = request.getQrTokenHash() != null
+                && !request.getQrTokenHash().isBlank()
+                && !request.isQrTokenUsed()
+                && request.getQrTokenExpiresAt() != null
+                && LocalDateTime.now().isBefore(request.getQrTokenExpiresAt());
+        response.setQrActive(hasActiveQr);
+        response.setQrTokenExpiresAt(hasActiveQr ? request.getQrTokenExpiresAt() : null);
 
         return response;
     }

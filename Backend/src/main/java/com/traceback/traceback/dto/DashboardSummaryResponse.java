@@ -10,6 +10,8 @@ public class DashboardSummaryResponse {
     private long pendingRequests;
     private int pointsEarned;
     private long unreadNotifications;
+    private long unreadMatchNotifications;
+    private long unreadRequestNotifications;
     private List<NotificationResponse> recentActivity;
 
     public DashboardSummaryResponse(
@@ -52,6 +54,22 @@ public class DashboardSummaryResponse {
 
     public long getUnreadNotifications() {
         return unreadNotifications;
+    }
+
+    public long getUnreadMatchNotifications() {
+        return unreadMatchNotifications;
+    }
+
+    public void setUnreadMatchNotifications(long unreadMatchNotifications) {
+        this.unreadMatchNotifications = unreadMatchNotifications;
+    }
+
+    public long getUnreadRequestNotifications() {
+        return unreadRequestNotifications;
+    }
+
+    public void setUnreadRequestNotifications(long unreadRequestNotifications) {
+        this.unreadRequestNotifications = unreadRequestNotifications;
     }
 
     public List<NotificationResponse> getRecentActivity() {

@@ -42,6 +42,14 @@ public class ItemRequestResponse {
     private boolean finderHandoverConfirmed;
     private boolean claimantReceiptConfirmed;
 
+    private LocalDateTime acceptedAt;
+    private String scheduledLocation;
+    private LocalDateTime scheduledAt;
+    private String scheduledByName;
+    private String scheduledNotes;
+    private boolean qrActive;
+    private LocalDateTime qrTokenExpiresAt;
+
     private LocalDateTime handoverConfirmedAt;
     private LocalDateTime receiptConfirmedAt;
     private LocalDateTime completedAt;
@@ -243,5 +251,61 @@ public class ItemRequestResponse {
 
     public void setFoundItemImageId(String foundItemImageId) {
         this.foundItemImageId = foundItemImageId;
+    }
+
+    public LocalDateTime getAcceptedAt() {
+        return acceptedAt;
+    }
+
+    public void setAcceptedAt(LocalDateTime acceptedAt) {
+        this.acceptedAt = acceptedAt;
+    }
+
+    public String getScheduledLocation() {
+        return scheduledLocation;
+    }
+
+    public void setScheduledLocation(String scheduledLocation) {
+        this.scheduledLocation = scheduledLocation;
+    }
+
+    public LocalDateTime getScheduledAt() {
+        return scheduledAt;
+    }
+
+    public void setScheduledAt(LocalDateTime scheduledAt) {
+        this.scheduledAt = scheduledAt;
+    }
+
+    public String getScheduledByName() {
+        return scheduledByName;
+    }
+
+    public void setScheduledByName(String scheduledByName) {
+        this.scheduledByName = scheduledByName;
+    }
+
+    public String getScheduledNotes() {
+        return scheduledNotes;
+    }
+
+    public void setScheduledNotes(String scheduledNotes) {
+        this.scheduledNotes = scheduledNotes;
+    }
+
+    public boolean isQrActive() {
+        return qrActive;
+    }
+
+    public void setQrActive(boolean qrActive) {
+        this.qrActive = qrActive;
+    }
+
+    public LocalDateTime getQrTokenExpiresAt() {
+        return qrTokenExpiresAt;
+    }
+
+    public void setQrTokenExpiresAt(LocalDateTime qrTokenExpiresAt) {
+        this.qrTokenExpiresAt = qrTokenExpiresAt;
     }
 }

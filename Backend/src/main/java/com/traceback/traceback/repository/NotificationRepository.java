@@ -26,5 +26,18 @@ public interface NotificationRepository
 
     long countByRecipientIdAndReadFalse(String recipientId);
 
+    boolean existsByRecipientIdAndTypeAndRelatedLostReportIdAndRelatedFoundItemId(
+            String recipientId,
+            String type,
+            String relatedLostReportId,
+            String relatedFoundItemId
+    );
+
+    boolean existsByRecipientIdAndTypeAndRelatedRequestId(
+            String recipientId,
+            String type,
+            String relatedRequestId
+    );
+
     void deleteByRecipientId(String recipientId);
 }

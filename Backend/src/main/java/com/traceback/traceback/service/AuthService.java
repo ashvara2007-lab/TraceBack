@@ -24,17 +24,20 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
+    private final GoogleAuthService googleAuthService;
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
             JwtService jwtService,
-            AuthenticationManager authenticationManager
+            AuthenticationManager authenticationManager,
+            GoogleAuthService googleAuthService
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
+        this.googleAuthService = googleAuthService;
     }
 
     public AuthResponse register(RegisterRequest request) {
@@ -66,22 +69,13 @@ public class AuthService {
                 passwordEncoder.encode(request.getPassword())
         );
         user.setPhoneNumber(phoneNumber);
+        user.setAuthProvider("LOCAL");
         user.setCreatedAt(now);
         user.setUpdatedAt(now);
 
         User savedUser = userRepository.save(user);
 
-        String token = jwtService.generateToken(savedUser.getEmail());
-
-        return new AuthResponse(
-                token,
-                savedUser.getId(),
-                savedUser.getName(),
-                savedUser.getEmail(),
-                savedUser.getPhoneNumber(),
-                savedUser.getAvatarImageId(),
-                savedUser.getTotalPoints()
-        );
+        return toAuthResponse(savedUser);
     }
 
     public AuthResponse login(LoginRequest request) {
@@ -100,8 +94,52 @@ public class AuthService {
         User user = userRepository.findByEmail(resolvedEmail)
                 .orElseThrow();
 
-        String token = jwtService.generateToken(user.getEmail());
+        return toAuthResponse(user);
+    }
 
+    public AuthResponse loginWithGoogle(String idToken) {
+        GoogleAuthService.GoogleUserInfo googleUser = googleAuthService.verifyIdToken(idToken);
+        LocalDateTime now = LocalDateTime.now();
+
+        User user = userRepository.findByGoogleSubject(googleUser.subject()).orElse(null);
+
+        if (user == null) {
+            User existingByEmail = userRepository.findByEmail(googleUser.email()).orElse(null);
+            if (existingByEmail != null) {
+                if (existingByEmail.getGoogleSubject() != null
+                        && !existingByEmail.getGoogleSubject().equals(googleUser.subject())) {
+                    throw new ResourceConflictException(
+                            "This email is already linked to a different Google account"
+                    );
+                }
+                existingByEmail.setGoogleSubject(googleUser.subject());
+                existingByEmail.setEmailVerified(true);
+                if (existingByEmail.getPassword() != null && !existingByEmail.getPassword().isBlank()) {
+                    existingByEmail.setAuthProvider("LOCAL_GOOGLE");
+                } else {
+                    existingByEmail.setAuthProvider("GOOGLE");
+                }
+                existingByEmail.setUpdatedAt(now);
+                user = userRepository.save(existingByEmail);
+            } else {
+                User newUser = new User();
+                newUser.setName(googleUser.name());
+                newUser.setEmail(googleUser.email());
+                newUser.setPassword(null);
+                newUser.setAuthProvider("GOOGLE");
+                newUser.setGoogleSubject(googleUser.subject());
+                newUser.setEmailVerified(true);
+                newUser.setCreatedAt(now);
+                newUser.setUpdatedAt(now);
+                user = userRepository.save(newUser);
+            }
+        }
+
+        return toAuthResponse(user);
+    }
+
+    private AuthResponse toAuthResponse(User user) {
+        String token = jwtService.generateToken(user.getEmail());
         return new AuthResponse(
                 token,
                 user.getId(),

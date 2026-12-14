@@ -9,6 +9,8 @@ public interface UserRepository extends MongoRepository<User, String> {
 
     Optional<User> findByEmail(String email);
 
+    Optional<User> findByGoogleSubject(String googleSubject);
+
     Optional<User> findByPhoneNumber(String phoneNumber);
 
     Optional<User> findByAvatarImageId(String avatarImageId);

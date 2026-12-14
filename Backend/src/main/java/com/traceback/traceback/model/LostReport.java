@@ -14,6 +14,8 @@ public class LostReport {
     private String complaintNumber;
     private String title;
     private String description;
+    private String brand;
+    private String distinguishingFeatures;
     private ItemCategory category;
     private String location;
     private LocalDateTime lostDate;
@@ -47,6 +49,14 @@ public class LostReport {
 
     public String getDescription() {
         return description;
+    }
+
+    public String getBrand() {
+        return brand;
+    }
+
+    public String getDistinguishingFeatures() {
+        return distinguishingFeatures;
     }
 
     public ItemCategory getCategory() {
@@ -107,6 +117,14 @@ public class LostReport {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public void setBrand(String brand) {
+        this.brand = brand;
+    }
+
+    public void setDistinguishingFeatures(String distinguishingFeatures) {
+        this.distinguishingFeatures = distinguishingFeatures;
     }
 
     public void setCategory(ItemCategory category) {

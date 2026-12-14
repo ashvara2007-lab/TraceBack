@@ -182,6 +182,12 @@ public class UserProfileService {
     ) {
         User user = getUser(email);
 
+        if (user.getPassword() == null || user.getPassword().isBlank()) {
+            throw new IllegalArgumentException(
+                    "This account uses Google Sign-In and does not have a local password."
+            );
+        }
+
         if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
             throw new IllegalArgumentException("Current password is incorrect");
         }
@@ -203,7 +209,11 @@ public class UserProfileService {
     public void deleteAccount(DeleteAccountRequest request, String email) {
         User user = getUser(email);
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+        if (user.getPassword() == null || user.getPassword().isBlank()) {
+            if (request.getPassword() == null || !user.getEmail().equalsIgnoreCase(request.getPassword().trim())) {
+                throw new IllegalArgumentException("Please enter your account email address to confirm account deletion");
+            }
+        } else if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             throw new IllegalArgumentException("Password confirmation is incorrect");
         }
 
@@ -373,7 +383,7 @@ public class UserProfileService {
     }
 
     private UserProfileResponse mapToProfileResponse(User user) {
-        return new UserProfileResponse(
+        UserProfileResponse response = new UserProfileResponse(
                 user.getId(),
                 user.getName(),
                 user.getEmail(),
@@ -389,5 +399,8 @@ public class UserProfileService {
                 departmentOptions,
                 academicYearOptions
         );
+        response.setAuthProvider(user.getAuthProvider() != null ? user.getAuthProvider() : "LOCAL");
+        response.setHasPassword(user.getPassword() != null && !user.getPassword().isBlank());
+        return response;
     }
 }

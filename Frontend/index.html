@@ -77,6 +77,10 @@
           <p id="register-error" class="form-error hidden"></p>
           <button class="btn btn-primary btn-wide" type="submit">Create account <span>→</span></button>
         </form>
+        <div id="google-auth-wrap" class="google-auth-wrap hidden">
+          <div class="auth-divider"><span>or continue with</span></div>
+          <div id="google-gsi-btn" class="google-btn-slot"></div>
+        </div>
         <p class="auth-note">Your contact details stay private until a claim is accepted.</p>
       </div>
     </section>
@@ -152,6 +156,32 @@
             </div>
           </div>
 
+          <div id="welcome-back-banner" class="welcome-banner hidden" role="status">
+            <div>
+              <strong id="welcome-banner-title">Welcome back!</strong>
+              <p id="welcome-banner-text" class="muted" style="margin:2px 0 0;font-size:12px"></p>
+            </div>
+            <div class="welcome-banner-actions">
+              <button type="button" class="btn btn-primary" id="welcome-banner-review-btn">Review updates</button>
+              <button type="button" class="btn btn-secondary" id="welcome-banner-dismiss-btn">Dismiss</button>
+            </div>
+          </div>
+
+          <div id="onboarding-card" class="onboarding-card hidden">
+            <div class="onboarding-head">
+              <div>
+                <span class="eyebrow">FIRST-TIME GUIDE</span>
+                <h2>How TraceBack works on campus</h2>
+              </div>
+              <button type="button" class="icon-btn" id="dismiss-onboarding-btn" aria-label="Dismiss guide">×</button>
+            </div>
+            <div class="onboarding-steps">
+              <div class="onboarding-step"><strong>1. Report</strong><span>Post a lost report or found item (+5 pts) with brand, unique marks, and photo.</span></div>
+              <div class="onboarding-step"><strong>2. Match & Verify</strong><span>Review smart hybrid match suggestions and confirm ownership privately.</span></div>
+              <div class="onboarding-step"><strong>3. Meet & Scan QR</strong><span>Schedule a safe campus meetup and verify return via single-use QR (+25 pts).</span></div>
+            </div>
+          </div>
+
           <div class="stat-grid stat-grid-5">
             <article class="stat-card stat-link" data-page="lost"><div class="stat-icon blue">⌕</div><span>Active Lost Reports</span><strong id="stat-lost">—</strong><small>Open lost reports</small></article>
             <article class="stat-card stat-link" data-page="found"><div class="stat-icon teal">◇</div><span>Active Found Reports</span><strong id="stat-found">—</strong><small>Available found items</small></article>
@@ -177,40 +207,86 @@
         <section class="page" id="page-lost">
           <div class="page-intro"><div><div class="eyebrow">LOST PROPERTY</div><h1>Lost items</h1><p class="muted">Browse active reports or tell the community what you have lost.</p></div><button class="btn btn-primary" id="show-lost-form">＋ Report lost item</button></div>
           <form id="lost-form" class="form-card hidden">
-            <div class="form-title"><div><h2>Report a lost item</h2><p class="muted">Add accurate details to help others identify it.</p></div><button type="button" class="icon-btn close-form" data-close="lost-form">×</button></div>
+            <div class="form-title"><div><h2>Report a lost item</h2><p class="muted">Fields marked * are required. Specific details improve matching accuracy.</p></div><button type="button" class="icon-btn close-form" data-close="lost-form">×</button></div>
             <div class="form-grid">
-              <label>Item name<input name="title" required placeholder="e.g. Black wireless earbuds"></label>
-              <label>Category<select name="category" required></select></label>
-              <label>Last seen location<select name="location" required></select></label>
-              <label>Date lost<input name="date" type="date" required></label>
-              <label class="full">Description<textarea name="description" required rows="3" placeholder="Describe identifying details…"></textarea></label>
-              <label class="full">Photo (optional)<input name="image" type="file" accept="image/*"></label>
-            </div><button class="btn btn-primary" type="submit">Submit lost report</button>
+              <label>Item name *<input name="title" required placeholder="e.g. OnePlus wireless neckband or blue flask"></label>
+              <label>Category *<select name="category" required></select></label>
+              <label>Brand (optional)<input name="brand" maxlength="80" placeholder="e.g. OnePlus, Apple, Wildcraft, Milton"></label>
+              <label>Last seen location *<select name="location" required></select></label>
+              <label>Date lost *<input name="date" type="date" required></label>
+              <label>Distinguishing features (optional)<input name="distinguishingFeatures" maxlength="160" placeholder="e.g. Red accent button, small dent at base, sticker inside"></label>
+              <label class="full">Description *<textarea name="description" required rows="3" placeholder="Describe colour, model, contents, or where around the area it was lost…"></textarea></label>
+              <div class="full">
+                <label style="margin-bottom:8px">Photo (optional, max 5 MB)<input name="image" id="lost-image-input" type="file" accept="image/*"></label>
+                <div id="lost-image-preview" class="upload-preview hidden"></div>
+              </div>
+            </div>
+            <div id="lost-upload-progress" class="upload-progress hidden"><div class="upload-progress-track"><div class="upload-progress-fill"></div></div><small class="muted">Uploading…</small></div>
+            <button class="btn btn-primary" type="submit">Submit lost report</button>
           </form>
-          <div class="filter-row"><input id="lost-search" class="search-input" placeholder="Search by item, category or location…"><select id="lost-category" class="filter-select"><option value="">All categories</option></select></div>
+          <div class="filter-bar">
+            <div class="filter-row">
+              <input id="lost-search" class="search-input" placeholder="Search name, brand, description, location, ref…">
+              <select id="lost-category" class="filter-select"><option value="">All categories</option></select>
+              <select id="lost-sort" class="filter-select filter-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select>
+              <button type="button" class="btn btn-secondary filter-toggle-btn" data-adv-target="lost-advanced-filters">Filters</button>
+            </div>
+            <div id="lost-advanced-filters" class="adv-filters hidden">
+              <select id="lost-location-filter" class="filter-select"><option value="">All locations</option></select>
+              <select id="lost-status-filter" class="filter-select"><option value="">All statuses</option><option value="OPEN">Open</option><option value="MATCHED">Matched</option></select>
+              <label class="date-filter-field"><span>From</span><input id="lost-date-from" type="date"></label>
+              <label class="date-filter-field"><span>To</span><input id="lost-date-to" type="date"></label>
+              <button type="button" class="btn btn-secondary" id="lost-clear-filters">Reset</button>
+            </div>
+          </div>
           <div id="lost-list" class="item-grid"></div>
         </section>
 
         <section class="page" id="page-found">
           <div class="page-intro"><div><div class="eyebrow">FOUND PROPERTY</div><h1>Found items</h1><p class="muted">Browse active belongings found around campus or register an item you found.</p></div><button class="btn btn-primary" id="show-found-form">＋ Register found item</button></div>
           <form id="found-form" class="form-card hidden">
-            <div class="form-title"><div><h2>Register a found item</h2><p class="muted">A clear description and photo can make all the difference (+5 points).</p></div><button type="button" class="icon-btn close-form" data-close="found-form">×</button></div>
+            <div class="form-title"><div><h2>Register a found item</h2><p class="muted">Fields marked * are required. Earn +5 points for helping return an item.</p></div><button type="button" class="icon-btn close-form" data-close="found-form">×</button></div>
             <div class="form-grid">
-              <label>Item name<input name="title" required placeholder="e.g. Blue water bottle"></label>
-              <label>Category<select name="category" required></select></label>
-              <label>Found location<select name="location" required></select></label>
-              <label>Date found<input name="date" type="date" required></label>
-              <label class="full">Description<textarea name="description" required rows="3" placeholder="Describe the item…"></textarea></label>
-              <label class="full">Photo (required)<input name="image" type="file" accept="image/*" required></label>
-            </div><button class="btn btn-primary" type="submit">Submit found item</button>
+              <label>Item name *<input name="title" required placeholder="e.g. Black wireless earphones or stainless flask"></label>
+              <label>Category *<select name="category" required></select></label>
+              <label>Brand (optional)<input name="brand" maxlength="80" placeholder="e.g. Sony, Boat, Puma, Casio"></label>
+              <label>Found location *<select name="location" required></select></label>
+              <label>Date found *<input name="date" type="date" required></label>
+              <label>Visible condition / marks (optional)<input name="distinguishingFeatures" maxlength="160" placeholder="e.g. Scratched lid, black lanyard attached"></label>
+              <label class="full">Description *<textarea name="description" required rows="3" placeholder="Describe the item without revealing hidden proof so claimants can verify ownership…"></textarea></label>
+              <div class="full">
+                <label style="margin-bottom:8px">Photo * (required, max 5 MB — supports phone camera & gallery)<input name="image" id="found-image-input" type="file" accept="image/*" required></label>
+                <div id="found-image-preview" class="upload-preview hidden"></div>
+              </div>
+            </div>
+            <div id="found-upload-progress" class="upload-progress hidden"><div class="upload-progress-track"><div class="upload-progress-fill"></div></div><small class="muted">Uploading…</small></div>
+            <button class="btn btn-primary" type="submit">Submit found item</button>
           </form>
-          <div class="filter-row"><input id="found-search" class="search-input" placeholder="Search found items…"><select id="found-category" class="filter-select"><option value="">All categories</option></select></div>
+          <div class="filter-bar">
+            <div class="filter-row">
+              <input id="found-search" class="search-input" placeholder="Search name, brand, description, location, ref…">
+              <select id="found-category" class="filter-select"><option value="">All categories</option></select>
+              <select id="found-sort" class="filter-select filter-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select>
+              <button type="button" class="btn btn-secondary filter-toggle-btn" data-adv-target="found-advanced-filters">Filters</button>
+            </div>
+            <div id="found-advanced-filters" class="adv-filters hidden">
+              <select id="found-location-filter" class="filter-select"><option value="">All locations</option></select>
+              <select id="found-status-filter" class="filter-select"><option value="">All statuses</option><option value="AVAILABLE">Available</option><option value="CLAIMED">Claimed</option></select>
+              <label class="date-filter-field"><span>From</span><input id="found-date-from" type="date"></label>
+              <label class="date-filter-field"><span>To</span><input id="found-date-to" type="date"></label>
+              <button type="button" class="btn btn-secondary" id="found-clear-filters">Reset</button>
+            </div>
+          </div>
           <div id="found-list" class="item-grid"></div>
         </section>
 
         <section class="page" id="page-matches">
-          <div class="page-intro"><div><div class="eyebrow">SMART MATCHING</div><h1>Matches</h1><p class="muted">Potential matches found for your open lost reports.</p></div><button class="btn btn-secondary" id="refresh-matches-btn">↻ Refresh matches</button></div>
-          <div class="filter-row"><input id="matches-search" class="search-input" placeholder="Search matched items…"><select id="matches-report-filter" class="filter-select"><option value="">All lost reports</option></select></div>
+          <div class="page-intro"><div><div class="eyebrow">SMART MATCHING</div><h1>Matches</h1><p class="muted">Potential suggestions ranked by name, brand, description, category, location, and date.</p></div><button class="btn btn-secondary" id="refresh-matches-btn">↻ Refresh matches</button></div>
+          <div class="filter-row">
+            <input id="matches-search" class="search-input" placeholder="Search matched items…">
+            <select id="matches-report-filter" class="filter-select"><option value="">All lost reports</option></select>
+            <select id="matches-confidence-filter" class="filter-select"><option value="">All confidence levels</option><option value="HIGH">High confidence</option><option value="MEDIUM">Medium confidence</option><option value="LOW">Low confidence</option></select>
+          </div>
           <div id="matches-list" class="item-grid"></div>
         </section>
 
@@ -322,6 +398,13 @@
                   </label>
                   <button class="btn btn-secondary" type="submit">Save preferences</button>
                 </form>
+                <div class="browser-notif-row">
+                  <div>
+                    <strong style="font-size:12px;display:block">Browser push alerts</strong>
+                    <small id="browser-notif-status" class="muted">Show browser notifications when the app detects new updates.</small>
+                  </div>
+                  <button type="button" class="btn btn-secondary" id="browser-notif-btn">Enable</button>
+                </div>
               </div>
 
               <div class="profile-card">
@@ -445,6 +528,15 @@
       <label style="margin-bottom:8px">Or paste handover code<input name="qrPayload" type="text" placeholder="TRACEBACK_QR:..." autocomplete="off"></label>
       <button type="submit" id="qr-manual-submit-btn" class="btn btn-primary btn-wide">Verify handover code</button>
     </form>
+  </dialog>
+
+  <dialog id="confirm-dialog" class="modal">
+    <div class="form-title"><div><span class="eyebrow" id="confirm-kicker">CONFIRM ACTION</span><h2 id="confirm-title">Are you sure?</h2></div><button type="button" class="icon-btn" id="confirm-close-btn" aria-label="Close">×</button></div>
+    <p id="confirm-message" class="muted" style="margin-bottom:16px"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end">
+      <button type="button" class="btn btn-secondary" id="confirm-cancel-btn">Cancel</button>
+      <button type="button" class="btn btn-danger" id="confirm-ok-btn">Confirm</button>
+    </div>
   </dialog>
 
   <script src="vendor/qrcode.min.js"></script>

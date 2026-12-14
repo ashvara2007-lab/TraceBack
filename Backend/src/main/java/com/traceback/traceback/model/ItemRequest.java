@@ -41,6 +41,14 @@ public class ItemRequest {
     private boolean qrTokenUsed;
     private LocalDateTime qrTokenUsedAt;
 
+    // Handover appointment coordination
+    private String scheduledLocation;
+    private LocalDateTime scheduledAt;
+    private String scheduledByUserId;
+    private String scheduledByName;
+    private String scheduledNotes;
+    private LocalDateTime acceptedAt;
+
     private LocalDateTime handoverConfirmedAt;
     private LocalDateTime receiptConfirmedAt;
     private LocalDateTime completedAt;
@@ -125,6 +133,30 @@ public class ItemRequest {
 
     public LocalDateTime getQrTokenUsedAt() {
         return qrTokenUsedAt;
+    }
+
+    public String getScheduledLocation() {
+        return scheduledLocation;
+    }
+
+    public LocalDateTime getScheduledAt() {
+        return scheduledAt;
+    }
+
+    public String getScheduledByUserId() {
+        return scheduledByUserId;
+    }
+
+    public String getScheduledByName() {
+        return scheduledByName;
+    }
+
+    public String getScheduledNotes() {
+        return scheduledNotes;
+    }
+
+    public LocalDateTime getAcceptedAt() {
+        return acceptedAt;
     }
 
     public LocalDateTime getHandoverConfirmedAt() {
@@ -247,6 +279,30 @@ public class ItemRequest {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public void setScheduledLocation(String scheduledLocation) {
+        this.scheduledLocation = scheduledLocation;
+    }
+
+    public void setScheduledAt(LocalDateTime scheduledAt) {
+        this.scheduledAt = scheduledAt;
+    }
+
+    public void setScheduledByUserId(String scheduledByUserId) {
+        this.scheduledByUserId = scheduledByUserId;
+    }
+
+    public void setScheduledByName(String scheduledByName) {
+        this.scheduledByName = scheduledByName;
+    }
+
+    public void setScheduledNotes(String scheduledNotes) {
+        this.scheduledNotes = scheduledNotes;
+    }
+
+    public void setAcceptedAt(LocalDateTime acceptedAt) {
+        this.acceptedAt = acceptedAt;
     }
 
     public void setUpdatedAt(LocalDateTime updatedAt) {

@@ -74,6 +74,8 @@ Configure these in **Render -> Service -> Environment** (never commit real secre
 | `JWT_EXPIRATION` | JWT token validity duration in milliseconds | Optional | `86400000` (24 hours) |
 | `CORS_ALLOWED_ORIGINS` | Comma-separated frontend origins allowed by Spring Security CORS (exact URLs or scoped patterns like `https://*.vercel.app`) | **Mandatory in production** | `http://127.0.0.1:5500,http://localhost:5500` |
 | `APP_CORS_ALLOWED_ORIGINS` | Alternate Spring property-style env var supported for backward compatibility | Optional | Falls back to `CORS_ALLOWED_ORIGINS` |
+| `GOOGLE_CLIENT_ID` | Google OAuth Web Client ID for verifying Google Sign-In ID tokens | Optional (enables Google Sign-In) | Empty (disabled) |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth Client Secret (backend-only; reserved if server auth-code exchange is enabled) | Optional | Empty |
 | `PORT` | HTTP server port injected automatically by Render / container platform | Optional (auto-set by host) | `8080` |
 
 > **Important CORS Example for Vercel + Local Dev:**
@@ -89,6 +91,21 @@ Configure these in **Render -> Service -> Environment** (never commit real secre
 1. In MongoDB Atlas -> **Database Access**, ensure the database user has `readWrite` permissions on the `TraceBack` database (covers standard collections and GridFS `fs.files` / `fs.chunks`).
 2. In MongoDB Atlas -> **Network Access**, allow Render egress IP ranges (or add `0.0.0.0/0` only if dynamic Render IPs require it, paired with a strong password and TLS).
 3. Verify `MONGODB_URI` uses `mongodb+srv://...` and matches the credentials configured in Render.
+
+---
+
+## 4b. Google Sign-In OAuth Setup (Optional)
+
+1. Open [Google Cloud Console](https://console.cloud.google.com/) -> **APIs & Services -> Credentials**.
+2. Configure the **OAuth consent screen** (`External` or internal campus Workspace, App name: `TraceBack`, user support email).
+3. Create **OAuth client ID -> Web application**:
+   - **Authorized JavaScript origins:**
+     - `https://<your-vercel-app>.vercel.app`
+     - `http://127.0.0.1:5500` (if testing locally)
+4. Copy the generated **Client ID** into Render Environment Variables:
+   - `GOOGLE_CLIENT_ID=<your-client-id>.apps.googleusercontent.com`
+   - Keep any `GOOGLE_CLIENT_SECRET` strictly in backend environment variables if used later; never commit it to Git or put it in `Frontend/`.
+5. Redeploy Render. The frontend automatically detects `googleEnabled: true` via `GET /api/auth/config` and shows **Continue with Google**, while `POST /api/auth/google` cryptographically verifies Google ID tokens against Google's public JWKS keys on the backend before issuing a TraceBack JWT.
 
 ---
 

@@ -1,6 +1,7 @@
 
 package com.traceback.traceback.controller;
 
+import com.traceback.traceback.dto.HandoverScheduleRequest;
 import com.traceback.traceback.dto.ItemRequestRequest;
 import com.traceback.traceback.dto.ItemRequestResponse;
 import com.traceback.traceback.dto.OwnershipVerificationRequest;
@@ -156,6 +157,23 @@ public class ItemRequestController {
         return ResponseEntity.ok(
                 itemRequestService.confirmReceipt(
                         id,
+                        authentication.getName()
+                )
+        );
+    }
+
+    // Participant proposes or updates campus handover appointment
+    @PutMapping("/{id}/schedule-handover")
+    public ResponseEntity<ItemRequestResponse> scheduleHandover(
+            @PathVariable String id,
+            @Valid @RequestBody HandoverScheduleRequest request,
+            Authentication authentication
+    ) {
+
+        return ResponseEntity.ok(
+                itemRequestService.scheduleHandover(
+                        id,
+                        request,
                         authentication.getName()
                 )
         );

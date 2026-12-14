@@ -50,6 +50,24 @@ public class NotificationService {
             String relatedLostReportId,
             String relatedFoundItemId
     ) {
+        if (recipientId == null || recipientId.isBlank()) {
+            return;
+        }
+
+        if ("MATCH_FOUND".equals(type)
+                && relatedLostReportId != null
+                && relatedFoundItemId != null
+                && notificationRepository.existsByRecipientIdAndTypeAndRelatedLostReportIdAndRelatedFoundItemId(
+                        recipientId, type, relatedLostReportId, relatedFoundItemId)) {
+            return;
+        }
+
+        if (relatedRequestId != null
+                && isSingleShotRequestEvent(type)
+                && notificationRepository.existsByRecipientIdAndTypeAndRelatedRequestId(
+                        recipientId, type, relatedRequestId)) {
+            return;
+        }
 
         Notification notification = new Notification();
 
@@ -64,6 +82,15 @@ public class NotificationService {
         notification.setCreatedAt(LocalDateTime.now());
 
         notificationRepository.save(notification);
+    }
+
+    private boolean isSingleShotRequestEvent(String type) {
+        return "REQUEST_CREATED".equals(type)
+                || "REQUEST_ACCEPTED".equals(type)
+                || "REQUEST_REJECTED".equals(type)
+                || "HANDOVER_CONFIRMED".equals(type)
+                || "RECEIPT_CONFIRMED".equals(type)
+                || "RETURN_COMPLETED".equals(type);
     }
 
     // Get all notifications belonging to the logged-in user

@@ -2,6 +2,19 @@ import { API_BASE_URL } from "./config.js";
 
 export function getToken() { return localStorage.getItem("traceback_token"); }
 
+function clearStaleSession() {
+  localStorage.removeItem("traceback_token");
+  localStorage.removeItem("traceback_user");
+}
+
+function extractErrorMessage(data, status) {
+  const validationMessage = data?.validationErrors
+    ? Object.values(data.validationErrors).join(" ")
+    : null;
+  return validationMessage || data?.message || data?.error || data?.detail ||
+    (typeof data === "string" && data.trim() ? data : `Request failed (${status})`);
+}
+
 export async function api(path, options = {}) {
   const headers = new Headers(options.headers || {});
   const token = getToken();
@@ -17,17 +30,45 @@ export async function api(path, options = {}) {
   try { data = raw ? JSON.parse(raw) : null; } catch { data = raw; }
   if (!response.ok) {
     if (response.status === 401 && !isAuthEndpoint && token) {
-      localStorage.removeItem("traceback_token");
-      localStorage.removeItem("traceback_user");
+      clearStaleSession();
     }
-    const validationMessage = data?.validationErrors
-      ? Object.values(data.validationErrors).join(" ")
-      : null;
-    const message = validationMessage || data?.message || data?.error || data?.detail ||
-      (typeof data === "string" ? data : `Request failed (${response.status})`);
-    throw new Error(message);
+    throw new Error(extractErrorMessage(data, response.status));
   }
   return data;
+}
+
+export function uploadMultipartWithProgress(path, formData, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_BASE_URL}${path}`);
+    const token = getToken();
+    if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+
+    xhr.upload.onprogress = evt => {
+      if (evt.lengthComputable && typeof onProgress === "function") {
+        onProgress(Math.min(99, Math.round((evt.loaded / evt.total) * 100)));
+      }
+    };
+
+    xhr.onload = () => {
+      let data = null;
+      try { data = xhr.responseText ? JSON.parse(xhr.responseText) : null; }
+      catch { data = xhr.responseText; }
+
+      if (xhr.status >= 200 && xhr.status < 300) {
+        if (typeof onProgress === "function") onProgress(100);
+        resolve(data);
+        return;
+      }
+      if (xhr.status === 401 && token) {
+        clearStaleSession();
+      }
+      reject(new Error(extractErrorMessage(data, xhr.status)));
+    };
+
+    xhr.onerror = () => reject(new Error("Network error while uploading. Please check your connection and try again."));
+    xhr.send(formData);
+  });
 }
 
 export async function imageUrl(imageId) {

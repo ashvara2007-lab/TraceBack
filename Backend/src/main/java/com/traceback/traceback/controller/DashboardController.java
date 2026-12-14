@@ -74,13 +74,20 @@ public class DashboardController {
         ).size();
 
         long unread = notificationService.getUnreadCount(email);
+        List<NotificationResponse> unreadList = notificationService.getUnreadNotifications(email);
+        long unreadMatches = unreadList.stream()
+                .filter(n -> "MATCH_FOUND".equals(n.getType()))
+                .count();
+        long unreadRequests = unreadList.stream()
+                .filter(n -> n.getType() != null && !"MATCH_FOUND".equals(n.getType()))
+                .count();
 
         List<NotificationResponse> recentActivity = notificationService.getAllNotifications(email)
                 .stream()
                 .limit(5)
                 .toList();
 
-        return ResponseEntity.ok(new DashboardSummaryResponse(
+        DashboardSummaryResponse summary = new DashboardSummaryResponse(
                 activeLost,
                 activeFound,
                 potentialMatches,
@@ -88,6 +95,9 @@ public class DashboardController {
                 user.getTotalPoints(),
                 unread,
                 recentActivity
-        ));
+        );
+        summary.setUnreadMatchNotifications(unreadMatches);
+        summary.setUnreadRequestNotifications(unreadRequests);
+        return ResponseEntity.ok(summary);
     }
 }

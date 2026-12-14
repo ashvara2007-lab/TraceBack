@@ -15,12 +15,15 @@ public class MatchingResponse {
     private String foundNumber;
     private String title;
     private String description;
+    private String brand;
+    private String distinguishingFeatures;
     private ItemCategory category;
     private String location;
     private LocalDateTime foundDate;
     private String imageId;
 
     private int matchScore;
+    private String confidenceLevel;
     private String matchExplanation;
     private boolean alreadyRequested;
 
@@ -102,6 +105,22 @@ public class MatchingResponse {
         return description;
     }
 
+    public String getBrand() {
+        return brand;
+    }
+
+    public String getDistinguishingFeatures() {
+        return distinguishingFeatures;
+    }
+
+    public void setBrand(String brand) {
+        this.brand = brand;
+    }
+
+    public void setDistinguishingFeatures(String distinguishingFeatures) {
+        this.distinguishingFeatures = distinguishingFeatures;
+    }
+
     public ItemCategory getCategory() {
         return category;
     }
@@ -120,6 +139,14 @@ public class MatchingResponse {
 
     public int getMatchScore() {
         return matchScore;
+    }
+
+    public String getConfidenceLevel() {
+        return confidenceLevel;
+    }
+
+    public void setConfidenceLevel(String confidenceLevel) {
+        this.confidenceLevel = confidenceLevel;
     }
 
     public String getMatchExplanation() {

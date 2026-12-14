@@ -6,6 +6,7 @@ import com.traceback.traceback.service.LostReportService;
 
 import jakarta.validation.Valid;
 
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +16,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -46,10 +48,23 @@ public class LostReportController {
     }
 
     @GetMapping
-    public ResponseEntity<List<LostReportResponse>> getAllReports() {
+    public ResponseEntity<List<LostReportResponse>> getAllReports(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) String location,
+            @RequestParam(required = false) String brand,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
+            @RequestParam(required = false) String sort
+    ) {
+        boolean hasFilter = q != null || category != null || location != null
+                || brand != null || status != null || fromDate != null || toDate != null || sort != null;
 
         return ResponseEntity.ok(
-                lostReportService.getAllReports()
+                hasFilter
+                        ? lostReportService.searchReports(q, category, location, brand, status, fromDate, toDate, sort)
+                        : lostReportService.getAllReports()
         );
     }
 

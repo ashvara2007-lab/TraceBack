@@ -25,8 +25,11 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class FoundItemService {
@@ -108,6 +111,8 @@ public class FoundItemService {
         item.setFoundNumber(generateFoundNumber());
         item.setTitle(request.getTitle().trim());
         item.setDescription(request.getDescription().trim());
+        item.setBrand(trimToNull(request.getBrand()));
+        item.setDistinguishingFeatures(trimToNull(request.getDistinguishingFeatures()));
         item.setCategory(request.getCategory());
         item.setLocation(request.getLocation().name());
         item.setFoundDate(request.getFoundDate());
@@ -131,6 +136,59 @@ public class FoundItemService {
         return foundItemRepository.findAll()
                 .stream()
                 .filter(item -> !item.isArchived() && !"RETURNED".equals(item.getStatus()))
+                .map(this::mapToResponse)
+                .toList();
+    }
+
+    public List<FoundItemResponse> searchFoundItems(
+            String q,
+            String category,
+            String location,
+            String brand,
+            String status,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String sort
+    ) {
+        String query = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+        String brandFilter = brand == null ? "" : brand.trim().toLowerCase(Locale.ROOT);
+        String locationFilter = location == null ? "" : location.trim().toUpperCase(Locale.ROOT);
+        String statusFilter = status == null ? "" : status.trim().toUpperCase(Locale.ROOT);
+        com.traceback.traceback.model.ItemCategory categoryFilter =
+                (category == null || category.isBlank()) ? null : com.traceback.traceback.model.ItemCategory.fromValue(category);
+
+        Comparator<FoundItem> comparator = switch (sort == null ? "" : sort.trim().toLowerCase(Locale.ROOT)) {
+            case "oldest" -> Comparator.comparing(FoundItem::getFoundDate, Comparator.nullsLast(Comparator.naturalOrder()));
+            case "title" -> Comparator.comparing(FoundItem::getTitle, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER));
+            default -> Comparator.comparing(FoundItem::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()));
+        };
+
+        return foundItemRepository.findAll()
+                .stream()
+                .filter(item -> !item.isArchived() && !"RETURNED".equals(item.getStatus()))
+                .filter(item -> categoryFilter == null || item.getCategory() == categoryFilter)
+                .filter(item -> locationFilter.isEmpty() || (item.getLocation() != null && item.getLocation().equalsIgnoreCase(locationFilter)))
+                .filter(item -> statusFilter.isEmpty() || (item.getStatus() != null && item.getStatus().equalsIgnoreCase(statusFilter)))
+                .filter(item -> brandFilter.isEmpty() || (item.getBrand() != null && item.getBrand().toLowerCase(Locale.ROOT).contains(brandFilter)))
+                .filter(item -> fromDate == null || (item.getFoundDate() != null && !item.getFoundDate().toLocalDate().isBefore(fromDate)))
+                .filter(item -> toDate == null || (item.getFoundDate() != null && !item.getFoundDate().toLocalDate().isAfter(toDate)))
+                .filter(item -> {
+                    if (query.isEmpty()) {
+                        return true;
+                    }
+                    String haystack = String.join(" ",
+                            safe(item.getFoundNumber()),
+                            safe(item.getTitle()),
+                            safe(item.getDescription()),
+                            safe(item.getBrand()),
+                            safe(item.getDistinguishingFeatures()),
+                            item.getCategory() != null ? item.getCategory().name() + " " + item.getCategory().getDisplayName() : "",
+                            safe(item.getLocation()),
+                            safe(item.getStatus())
+                    ).toLowerCase(Locale.ROOT);
+                    return haystack.contains(query);
+                })
+                .sorted(comparator)
                 .map(this::mapToResponse)
                 .toList();
     }
@@ -194,7 +252,7 @@ public class FoundItemService {
 
     private FoundItemResponse mapToResponse(FoundItem item) {
 
-        return new FoundItemResponse(
+        FoundItemResponse response = new FoundItemResponse(
                 item.getId(),
                 item.getFoundNumber(),
                 item.getTitle(),
@@ -208,5 +266,19 @@ public class FoundItemService {
                 item.getStatus(),
                 item.getCreatedAt()
         );
+        response.setBrand(item.getBrand());
+        response.setDistinguishingFeatures(item.getDistinguishingFeatures());
+        return response;
+    }
+
+    private String trimToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
+    }
+
+    private String safe(String value) {
+        return value == null ? "" : value;
     }
 }
