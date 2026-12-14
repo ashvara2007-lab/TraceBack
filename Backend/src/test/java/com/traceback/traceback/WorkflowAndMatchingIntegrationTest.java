@@ -29,6 +29,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -786,5 +787,164 @@ class WorkflowAndMatchingIntegrationTest {
         assertThat(pointTransactionRepository.findByUserIdOrderByCreatedAtDesc(finderId)).hasSize(3);
         assertThat(userRepository.findById(lostUserId).orElseThrow().getTotalPoints()).isEqualTo(0);
         assertThat(pointTransactionRepository.findByUserIdOrderByCreatedAtDesc(lostUserId)).isEmpty();
+    }
+
+    @Test
+    void qrHandoverGenerationExpirySingleUseAndAuthorization() throws Exception {
+        JsonNode lostUser = registerUser("QR Lost User", "qr.lost@traceback.edu", "9800000101", "QrPass123!");
+        JsonNode finderUser = registerUser("QR Finder User", "qr.finder@traceback.edu", "9800000102", "QrPass123!");
+        JsonNode thirdUser = registerUser("QR Third User", "qr.third@traceback.edu", "9800000103", "QrPass123!");
+
+        String lostToken = lostUser.get("token").asText();
+        String lostUserId = lostUser.get("userId").asText();
+        String finderToken = finderUser.get("token").asText();
+        String finderId = finderUser.get("userId").asText();
+        String thirdToken = thirdUser.get("token").asText();
+
+        // Lost item reported
+        MvcResult lostRes = mockMvc.perform(multipart("/api/lost-reports")
+                        .file(jsonPart("report", """
+                                {
+                                  "title": "Sony WH-1000XM5 Headphones",
+                                  "description": "Black over-ear wireless headphones in matte gray case",
+                                  "category": "ELECTRONICS",
+                                  "location": "LIBRARY",
+                                  "lostDate": "2026-12-09T10:00:00"
+                                }
+                                """))
+                        .header("Authorization", "Bearer " + lostToken))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String lostId = objectMapper.readTree(lostRes.getResponse().getContentAsString()).get("id").asText();
+
+        // Found item reported (+5 points for finder)
+        MvcResult foundRes = mockMvc.perform(multipart("/api/found-items")
+                        .file(jsonPart("item", """
+                                {
+                                  "title": "Sony WH1000XM5 Headphones",
+                                  "description": "Over-ear black headphones inside gray fabric carrying case",
+                                  "category": "ELECTRONICS",
+                                  "location": "LIBRARY",
+                                  "foundDate": "2026-12-10T10:00:00"
+                                }
+                                """))
+                        .file(pngPart("image", "headphones.png"))
+                        .header("Authorization", "Bearer " + finderToken))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String foundId = objectMapper.readTree(foundRes.getResponse().getContentAsString()).get("id").asText();
+
+        // Claimant creates request
+        MvcResult reqRes = mockMvc.perform(post("/api/requests")
+                        .header("Authorization", "Bearer " + lostToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "lostReportId": "%s",
+                                  "foundItemId": "%s",
+                                  "ownershipDetails": "Has a small silver initials tag zipped inside the pouch."
+                                }
+                                """.formatted(lostId, foundId)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        String reqId = objectMapper.readTree(reqRes.getResponse().getContentAsString()).get("id").asText();
+
+        // Cannot generate QR before acceptance
+        mockMvc.perform(post("/api/requests/" + reqId + "/qr-token")
+                        .header("Authorization", "Bearer " + finderToken))
+                .andExpect(status().isBadRequest());
+
+        // Verify ownership and accept
+        mockMvc.perform(put("/api/requests/" + reqId + "/verify-ownership")
+                        .header("Authorization", "Bearer " + finderToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"verified\":true,\"remarks\":\"Confirmed silver tag\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(put("/api/requests/" + reqId + "/accept")
+                        .header("Authorization", "Bearer " + finderToken))
+                .andExpect(status().isOk());
+
+        // Non-finder (claimant or unrelated user) cannot generate QR
+        mockMvc.perform(post("/api/requests/" + reqId + "/qr-token")
+                        .header("Authorization", "Bearer " + lostToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/requests/" + reqId + "/qr-token")
+                        .header("Authorization", "Bearer " + thirdToken))
+                .andExpect(status().isForbidden());
+
+        // Finder generates QR token
+        MvcResult qrRes = mockMvc.perform(post("/api/requests/" + reqId + "/qr-token")
+                        .header("Authorization", "Bearer " + finderToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.requestId").value(reqId))
+                .andExpect(jsonPath("$.qrPayload").value(notNullValue()))
+                .andExpect(jsonPath("$.ttlSeconds").value(greaterThanOrEqualTo(60)))
+                .andReturn();
+        String qrPayload = objectMapper.readTree(qrRes.getResponse().getContentAsString()).get("qrPayload").asText();
+
+        // Finder or third party cannot scan/verify QR (claimant only)
+        mockMvc.perform(post("/api/requests/" + reqId + "/qr-verify")
+                        .header("Authorization", "Bearer " + finderToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"qrPayload\":\"" + qrPayload + "\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/requests/" + reqId + "/qr-verify")
+                        .header("Authorization", "Bearer " + thirdToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"qrPayload\":\"" + qrPayload + "\"}"))
+                .andExpect(status().isForbidden());
+
+        // Tampered or mismatched request QR fails
+        mockMvc.perform(post("/api/requests/" + reqId + "/qr-verify")
+                        .header("Authorization", "Bearer " + lostToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"qrPayload\":\"TBQR:invalid:token\"}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/requests/different-req-id/qr-verify")
+                        .header("Authorization", "Bearer " + lostToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"qrPayload\":\"" + qrPayload + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        // Expired QR fails
+        var storedReq = itemRequestRepository.findById(reqId).orElseThrow();
+        storedReq.setQrTokenExpiresAt(LocalDateTime.now().minusMinutes(1));
+        itemRequestRepository.save(storedReq);
+
+        mockMvc.perform(post("/api/requests/" + reqId + "/qr-verify")
+                        .header("Authorization", "Bearer " + lostToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"qrPayload\":\"" + qrPayload + "\"}"))
+                .andExpect(status().isBadRequest());
+
+        // Finder regenerates a fresh QR token
+        MvcResult qrRes2 = mockMvc.perform(post("/api/requests/" + reqId + "/qr-token")
+                        .header("Authorization", "Bearer " + finderToken))
+                .andExpect(status().isOk())
+                .andReturn();
+        String freshQrPayload = objectMapper.readTree(qrRes2.getResponse().getContentAsString()).get("qrPayload").asText();
+
+        // Claimant verifies QR via general endpoint -> COMPLETED, RETURNED, CLOSED, +25 points to finder only
+        mockMvc.perform(post("/api/requests/qr-verify")
+                        .header("Authorization", "Bearer " + lostToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"requestId\":\"" + reqId + "\",\"qrPayload\":\"" + freshQrPayload + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("COMPLETED"))
+                .andExpect(jsonPath("$.finderHandoverConfirmed").value(true))
+                .andExpect(jsonPath("$.claimantReceiptConfirmed").value(true));
+
+        assertThat(foundItemRepository.findById(foundId).orElseThrow().getStatus()).isEqualTo("RETURNED");
+        assertThat(lostReportRepository.findById(lostId).orElseThrow().getStatus()).isEqualTo("CLOSED");
+        assertThat(userRepository.findById(finderId).orElseThrow().getTotalPoints()).isEqualTo(30);
+        assertThat(userRepository.findById(lostUserId).orElseThrow().getTotalPoints()).isEqualTo(0);
+
+        // Single-use check: scanning again fails
+        mockMvc.perform(post("/api/requests/qr-verify")
+                        .header("Authorization", "Bearer " + lostToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"requestId\":\"" + reqId + "\",\"qrPayload\":\"" + freshQrPayload + "\"}"))
+                .andExpect(status().isBadRequest());
     }
 }

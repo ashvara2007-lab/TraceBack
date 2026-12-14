@@ -35,6 +35,12 @@ public class ItemRequest {
     private boolean finderHandoverConfirmed;
     private boolean claimantReceiptConfirmed;
 
+    // QR handover token (single-use, time-limited, stored as SHA-256 hash)
+    private String qrTokenHash;
+    private LocalDateTime qrTokenExpiresAt;
+    private boolean qrTokenUsed;
+    private LocalDateTime qrTokenUsedAt;
+
     private LocalDateTime handoverConfirmedAt;
     private LocalDateTime receiptConfirmedAt;
     private LocalDateTime completedAt;
@@ -103,6 +109,22 @@ public class ItemRequest {
 
     public boolean isClaimantReceiptConfirmed() {
         return claimantReceiptConfirmed;
+    }
+
+    public String getQrTokenHash() {
+        return qrTokenHash;
+    }
+
+    public LocalDateTime getQrTokenExpiresAt() {
+        return qrTokenExpiresAt;
+    }
+
+    public boolean isQrTokenUsed() {
+        return qrTokenUsed;
+    }
+
+    public LocalDateTime getQrTokenUsedAt() {
+        return qrTokenUsedAt;
     }
 
     public LocalDateTime getHandoverConfirmedAt() {
@@ -189,6 +211,22 @@ public class ItemRequest {
             boolean claimantReceiptConfirmed
     ) {
         this.claimantReceiptConfirmed = claimantReceiptConfirmed;
+    }
+
+    public void setQrTokenHash(String qrTokenHash) {
+        this.qrTokenHash = qrTokenHash;
+    }
+
+    public void setQrTokenExpiresAt(LocalDateTime qrTokenExpiresAt) {
+        this.qrTokenExpiresAt = qrTokenExpiresAt;
+    }
+
+    public void setQrTokenUsed(boolean qrTokenUsed) {
+        this.qrTokenUsed = qrTokenUsed;
+    }
+
+    public void setQrTokenUsedAt(LocalDateTime qrTokenUsedAt) {
+        this.qrTokenUsedAt = qrTokenUsedAt;
     }
 
     public void setHandoverConfirmedAt(

@@ -2,13 +2,25 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#3b82f6">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="TraceBack">
   <title>TraceBack | Campus Lost & Found</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <div id="app-splash" class="app-splash" aria-hidden="true">
+    <div class="brand-mark splash-mark">T</div>
+    <span class="splash-label">TraceBack</span>
+  </div>
   <div id="toast" class="toast" role="status"></div>
 
   <main id="auth-view" class="auth-layout">
@@ -317,6 +329,12 @@
                 <p class="helper" style="margin:0">Your mobile number and campus details remain private. Contact numbers are shared only between verified participants of an accepted claim.</p>
               </div>
 
+              <div class="profile-card hidden" id="install-app-card">
+                <div class="form-title"><div><h2>Install TraceBack App</h2><p class="muted">Add TraceBack to your home screen or desktop for standalone access.</p></div></div>
+                <p id="install-app-hint" class="helper" style="margin:0 0 12px"></p>
+                <button type="button" id="install-app-btn" class="btn btn-primary hidden">Install app</button>
+              </div>
+
               <div class="profile-card danger-card">
                 <div class="form-title"><div><h2>Delete Account</h2><p class="muted">Permanently remove your TraceBack account and personal profile data.</p></div></div>
                 <p class="helper" style="margin:0 0 14px">Active open reports, unreturned items, pending requests, notifications, and points history will be permanently deleted. Completed return records needed for other users' history are anonymized.</p>
@@ -327,6 +345,14 @@
         </section>
       </div>
     </main>
+
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Primary mobile navigation">
+      <button type="button" class="bottom-nav-link active" data-page="dashboard"><span>⌂</span><small>Overview</small></button>
+      <button type="button" class="bottom-nav-link" data-page="lost"><span>⌕</span><small>Lost</small></button>
+      <button type="button" class="bottom-nav-link" data-page="found"><span>◇</span><small>Found</small></button>
+      <button type="button" class="bottom-nav-link" data-page="matches"><span>✦</span><small>Matches</small><b id="mobile-matches-badge" class="bottom-badge hidden">0</b></button>
+      <button type="button" class="bottom-nav-link" data-page="requests"><span>⇄</span><small>Requests</small></button>
+    </nav>
   </div>
 
   <dialog id="claim-dialog" class="modal">
@@ -394,6 +420,35 @@
     </form>
   </dialog>
 
+  <dialog id="qr-show-dialog" class="modal">
+    <div class="form-title"><div><span class="eyebrow">IN-PERSON HANDOVER</span><h2>Show Handover QR</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="qr-show-dialog" aria-label="Close">×</button></div>
+    <p class="muted" style="font-size:12px;margin-bottom:12px">Ask the claimant to scan this single-use QR code with their phone camera to verify handover and complete the return.</p>
+    <div class="qr-stage">
+      <div id="qr-canvas-box" class="qr-canvas-box" aria-label="Handover QR code"></div>
+      <div id="qr-countdown" class="qr-countdown">Generating QR code…</div>
+      <code id="qr-payload-text" class="qr-code-text"></code>
+    </div>
+    <p id="qr-show-error" class="form-error hidden"></p>
+    <button type="button" id="qr-regenerate-btn" class="btn btn-secondary btn-wide" style="margin-top:12px">↻ Generate fresh QR code</button>
+  </dialog>
+
+  <dialog id="qr-scan-dialog" class="modal">
+    <div class="form-title"><div><span class="eyebrow">VERIFY RECEIPT</span><h2>Scan Handover QR</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="qr-scan-dialog" aria-label="Close">×</button></div>
+    <p class="muted" style="font-size:12px;margin-bottom:10px">Point your rear camera at the finder's QR code to confirm you received the item.</p>
+    <div id="qr-reader" class="qr-reader-box"></div>
+    <p id="qr-scan-status" class="helper" style="margin:10px 0 8px">Requesting camera permission…</p>
+    <p id="qr-scan-error" class="form-error hidden"></p>
+    <div class="qr-scan-actions">
+      <button type="button" id="qr-retry-camera-btn" class="btn btn-secondary hidden">Retry camera</button>
+    </div>
+    <form id="qr-manual-form" class="qr-manual-form" novalidate>
+      <label style="margin-bottom:8px">Or paste handover code<input name="qrPayload" type="text" placeholder="TRACEBACK_QR:..." autocomplete="off"></label>
+      <button type="submit" id="qr-manual-submit-btn" class="btn btn-primary btn-wide">Verify handover code</button>
+    </form>
+  </dialog>
+
+  <script src="vendor/qrcode.min.js"></script>
+  <script src="vendor/html5-qrcode.min.js"></script>
   <script type="module" src="js/app.js"></script>
 </body>
 </html>

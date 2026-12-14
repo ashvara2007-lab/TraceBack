@@ -173,4 +173,12 @@ class CorsAndAuthIntegrationTest {
                 .andExpect(header().string(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://127.0.0.1:5500"))
                 .andExpect(jsonPath("$.email").value("student@campus.edu"));
     }
+
+    @Test
+    void healthEndpoint_isPublicWithoutAuth() throws Exception {
+        mockMvc.perform(get("/api/health"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.service").value("TraceBack"));
+    }
 }

@@ -4,6 +4,8 @@ package com.traceback.traceback.controller;
 import com.traceback.traceback.dto.ItemRequestRequest;
 import com.traceback.traceback.dto.ItemRequestResponse;
 import com.traceback.traceback.dto.OwnershipVerificationRequest;
+import com.traceback.traceback.dto.QrTokenResponse;
+import com.traceback.traceback.dto.QrVerifyRequest;
 
 import com.traceback.traceback.service.ItemRequestService;
 
@@ -154,6 +156,54 @@ public class ItemRequestController {
         return ResponseEntity.ok(
                 itemRequestService.confirmReceipt(
                         id,
+                        authentication.getName()
+                )
+        );
+    }
+
+    // Finder generates a single-use handover QR token
+    @PostMapping("/{id}/qr-token")
+    public ResponseEntity<QrTokenResponse> generateQrToken(
+            @PathVariable String id,
+            Authentication authentication
+    ) {
+
+        return ResponseEntity.ok(
+                itemRequestService.generateQrToken(
+                        id,
+                        authentication.getName()
+                )
+        );
+    }
+
+    // Claimant scans and verifies a specific request's handover QR
+    @PostMapping("/{id}/qr-verify")
+    public ResponseEntity<ItemRequestResponse> verifyQrForRequest(
+            @PathVariable String id,
+            @Valid @RequestBody QrVerifyRequest request,
+            Authentication authentication
+    ) {
+
+        return ResponseEntity.ok(
+                itemRequestService.verifyQrHandover(
+                        id,
+                        request.getQrPayload(),
+                        authentication.getName()
+                )
+        );
+    }
+
+    // Claimant scans any handover QR payload directly
+    @PostMapping("/qr-verify")
+    public ResponseEntity<ItemRequestResponse> verifyQr(
+            @Valid @RequestBody QrVerifyRequest request,
+            Authentication authentication
+    ) {
+
+        return ResponseEntity.ok(
+                itemRequestService.verifyQrHandover(
+                        request.getRequestId(),
+                        request.getQrPayload(),
                         authentication.getName()
                 )
         );

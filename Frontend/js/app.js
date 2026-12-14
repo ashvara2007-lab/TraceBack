@@ -13,6 +13,64 @@ let requestsCache = [];
 let authorizedFoundItemIds = new Set();
 let requestTab = "sent";
 let objectUrls = [];
+let deferredInstallPrompt = null;
+let qrCountdownTimer = null;
+let activeQrRequestId = null;
+let qrScannerInstance = null;
+let qrScanSubmitting = false;
+
+function dismissSplash() {
+  const splash = $("#app-splash");
+  if (!splash) return;
+  splash.classList.add("splash-hidden");
+  setTimeout(() => splash.remove(), 250);
+}
+
+function registerServiceWorker() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./service-worker.js").catch(() => {
+      // Ignore SW registration failure on unsupported local origins
+    });
+  }
+}
+
+function updateInstallCard() {
+  const card = $("#install-app-card");
+  const btn = $("#install-app-btn");
+  const hint = $("#install-app-hint");
+  if (!card || !btn || !hint) return;
+
+  const isStandalone = window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (isStandalone) {
+    card.classList.add("hidden");
+    return;
+  }
+
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if (deferredInstallPrompt) {
+    card.classList.remove("hidden");
+    btn.classList.remove("hidden");
+    hint.textContent = "Install TraceBack on your device for quick launch and an app-like experience.";
+  } else if (isIos) {
+    card.classList.remove("hidden");
+    btn.classList.add("hidden");
+    hint.textContent = 'In Safari, tap the Share button and choose "Add to Home Screen" to install TraceBack.';
+  } else {
+    card.classList.add("hidden");
+  }
+}
+
+window.addEventListener("beforeinstallprompt", e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  updateInstallCard();
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredInstallPrompt = null;
+  updateInstallCard();
+  toast("TraceBack installed on your device.");
+});
 
 // Theme management (light default, dark, system)
 const THEME_KEY = "traceback_theme";
@@ -135,6 +193,8 @@ function showApp() {
 
 function showAuth() {
   closeTopDropdowns();
+  stopQrScanner();
+  stopQrCountdown();
   $("#app-view").classList.add("hidden");
   $("#auth-view").classList.remove("hidden");
   lostItems = [];
@@ -146,8 +206,9 @@ function showAuth() {
 
 function navigate(page) {
   closeTopDropdowns();
+  stopQrScanner();
   $$(".page").forEach(p => p.classList.toggle("active", p.id === `page-${page}`));
-  $$(".nav-link").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+  $$(".nav-link, .bottom-nav-link").forEach(b => b.classList.toggle("active", b.dataset.page === page));
   $("#page-heading").textContent = ({
     dashboard: "Overview",
     lost: "Lost items",
@@ -252,6 +313,11 @@ function updateBadges(unreadCount, matchesCount) {
   if (typeof matchesCount === "number") {
     $("#matches-badge").textContent = matchesCount;
     $("#matches-badge").classList.toggle("hidden", matchesCount <= 0);
+    const mobileBadge = $("#mobile-matches-badge");
+    if (mobileBadge) {
+      mobileBadge.textContent = matchesCount;
+      mobileBadge.classList.toggle("hidden", matchesCount <= 0);
+    }
   }
 }
 
@@ -549,11 +615,19 @@ async function loadRequests() {
           actions = `<button class="btn btn-primary accept-btn" data-id="${r.id}">Accept claim</button><button class="btn btn-secondary reject-btn" data-id="${r.id}">Reject</button>`;
         }
       }
-      if (r.status === "ACCEPTED" && isReceived && !r.finderHandoverConfirmed) {
-        actions = `<button class="btn btn-primary handover-btn" data-id="${r.id}">Confirm handover</button>`;
+      if (r.status === "ACCEPTED" && isReceived) {
+        const parts = [`<button class="btn btn-primary qr-show-btn" data-id="${r.id}">Show Handover QR</button>`];
+        if (!r.finderHandoverConfirmed) {
+          parts.push(`<button class="btn btn-secondary handover-btn" data-id="${r.id}">Confirm handover</button>`);
+        }
+        actions = parts.join("");
       }
-      if (r.status === "ACCEPTED" && !isReceived && !r.claimantReceiptConfirmed) {
-        actions = `<button class="btn btn-primary receipt-btn" data-id="${r.id}">Confirm receipt</button>`;
+      if (r.status === "ACCEPTED" && !isReceived) {
+        const parts = [`<button class="btn btn-primary qr-scan-btn" data-id="${r.id}">Scan Handover QR</button>`];
+        if (!r.claimantReceiptConfirmed) {
+          parts.push(`<button class="btn btn-secondary receipt-btn" data-id="${r.id}">Confirm receipt</button>`);
+        }
+        actions = parts.join("");
       }
 
       const itemLabel = r.foundItemTitle ? `${escapeHtml(r.foundItemTitle)} (${escapeHtml(r.foundNumber || "")})` : `Found item ${r.foundItemId}`;
@@ -590,6 +664,172 @@ async function requestAction(id, action, body, triggerBtn = null) {
   } finally {
     setBusy(triggerBtn, false);
   }
+}
+
+function stopQrCountdown() {
+  if (qrCountdownTimer) {
+    clearInterval(qrCountdownTimer);
+    qrCountdownTimer = null;
+  }
+}
+
+async function openQrShowModal(requestId) {
+  activeQrRequestId = requestId;
+  const dialog = $("#qr-show-dialog");
+  const box = $("#qr-canvas-box");
+  const countdownEl = $("#qr-countdown");
+  const payloadEl = $("#qr-payload-text");
+  showInlineError("#qr-show-error", "");
+  stopQrCountdown();
+  box.innerHTML = '<span class="muted">Generating…</span>';
+  countdownEl.textContent = "Generating single-use QR code…";
+  payloadEl.textContent = "";
+  if (!dialog.open) dialog.showModal();
+
+  try {
+    const data = await api(`/api/requests/${encodeURIComponent(requestId)}/qr-token`, { method: "POST" });
+    box.innerHTML = "";
+    if (typeof window.QRCode === "function") {
+      new window.QRCode(box, {
+        text: data.qrPayload,
+        width: 200,
+        height: 200,
+        colorDark: "#0b1220",
+        colorLight: "#ffffff",
+        correctLevel: window.QRCode.CorrectLevel.M
+      });
+    } else {
+      box.innerHTML = '<span class="muted">QR renderer unavailable offline. Share the code below.</span>';
+    }
+    payloadEl.textContent = data.qrPayload;
+
+    let remaining = Math.max(1, Number(data.ttlSeconds || 600));
+    const renderTimer = () => {
+      if (remaining <= 0) {
+        stopQrCountdown();
+        countdownEl.textContent = "QR code expired — tap Generate fresh QR code.";
+        return;
+      }
+      const mins = String(Math.floor(remaining / 60)).padStart(2, "0");
+      const secs = String(remaining % 60).padStart(2, "0");
+      countdownEl.textContent = `Valid for ${mins}:${secs} (single use)`;
+      remaining -= 1;
+    };
+    renderTimer();
+    qrCountdownTimer = setInterval(renderTimer, 1000);
+  } catch (err) {
+    box.innerHTML = "";
+    countdownEl.textContent = "";
+    showInlineError("#qr-show-error", err.message);
+    toast(err.message, true);
+  }
+}
+
+async function stopQrScanner() {
+  const scanner = qrScannerInstance;
+  qrScannerInstance = null;
+  if (!scanner) return;
+  try {
+    if (scanner.isScanning) {
+      await scanner.stop();
+    }
+  } catch {
+    // Ignore stop errors if stream already closed
+  }
+  try {
+    await scanner.clear();
+  } catch {
+    // Ignore cleanup errors
+  }
+}
+
+async function submitQrVerification(requestId, qrPayload) {
+  if (qrScanSubmitting) return;
+  const trimmed = (qrPayload || "").trim();
+  if (!trimmed) {
+    showInlineError("#qr-scan-error", "Please scan or enter a valid QR handover code.");
+    return;
+  }
+  qrScanSubmitting = true;
+  showInlineError("#qr-scan-error", "");
+  const btn = $("#qr-manual-submit-btn");
+  try {
+    setBusy(btn, true, "Verifying handover…");
+    await stopQrScanner();
+    await api(`/api/requests/${encodeURIComponent(requestId)}/qr-verify`, {
+      method: "POST",
+      body: JSON.stringify({ requestId, qrPayload: trimmed })
+    });
+    $("#qr-scan-dialog").close();
+    toast("Handover verified via QR! Return completed.");
+    await Promise.all([loadRequests(), refreshDashboard(), loadLost(), loadFound(), loadMatches()]);
+  } catch (err) {
+    showInlineError("#qr-scan-error", err.message);
+    toast(err.message, true);
+  } finally {
+    qrScanSubmitting = false;
+    setBusy(btn, false);
+  }
+}
+
+async function startQrCamera(requestId) {
+  const statusEl = $("#qr-scan-status");
+  const retryBtn = $("#qr-retry-camera-btn");
+  showInlineError("#qr-scan-error", "");
+  retryBtn.classList.add("hidden");
+  await stopQrScanner();
+
+  if (!window.isSecureContext && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+    statusEl.textContent = "Camera scanning requires HTTPS on mobile browsers. Use the manual code input below or open via HTTPS.";
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    statusEl.textContent = "Camera API is unavailable on this browser. Use the manual code input below.";
+    return;
+  }
+  if (typeof window.Html5Qrcode !== "function") {
+    statusEl.textContent = "QR camera scanner unavailable. Use the manual code input below.";
+    return;
+  }
+
+  statusEl.textContent = "Requesting rear camera access…";
+  const scanner = new window.Html5Qrcode("qr-reader");
+  qrScannerInstance = scanner;
+
+  const onDecode = decodedText => {
+    submitQrVerification(requestId, decodedText);
+  };
+
+  try {
+    await scanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: { width: 220, height: 220 }, aspectRatio: 1.0 },
+      onDecode,
+      () => {}
+    );
+    statusEl.textContent = "Camera active — align the finder's QR code inside the frame.";
+  } catch (err) {
+    qrScannerInstance = null;
+    try { await scanner.clear(); } catch {}
+    const msg = String(err?.message || err || "");
+    if (/NotAllowedError|Permission/i.test(msg)) {
+      statusEl.textContent = "Camera permission was denied. Allow camera access in browser settings or paste the code below.";
+    } else if (/NotFoundError|no camera/i.test(msg)) {
+      statusEl.textContent = "No camera detected on this device. Paste the handover code below.";
+    } else {
+      statusEl.textContent = "Unable to start rear camera. You can retry or paste the handover code below.";
+    }
+    retryBtn.classList.remove("hidden");
+  }
+}
+
+async function openQrScanModal(requestId) {
+  activeQrRequestId = requestId;
+  const dialog = $("#qr-scan-dialog");
+  $("#qr-manual-form").reset();
+  showInlineError("#qr-scan-error", "");
+  if (!dialog.open) dialog.showModal();
+  await startQrCamera(requestId);
 }
 
 function openVerifyModal(r) {
@@ -791,6 +1031,7 @@ async function loadProfile() {
 async function loadSettings() {
   showInlineError("#password-error", "");
   applyTheme();
+  updateInstallCard();
   try {
     const p = await api("/api/users/me");
     const prefsForm = $("#preferences-form");
@@ -1028,6 +1269,8 @@ $("#requests-list").addEventListener("click", async e => {
   if (b.classList.contains("reject-btn")) requestAction(id, "reject", null, b);
   if (b.classList.contains("handover-btn")) requestAction(id, "confirm-handover", null, b);
   if (b.classList.contains("receipt-btn")) requestAction(id, "confirm-receipt", null, b);
+  if (b.classList.contains("qr-show-btn")) openQrShowModal(id);
+  if (b.classList.contains("qr-scan-btn")) openQrScanModal(id);
   if (b.classList.contains("verify-btn")) {
     const req = requestsCache.find(r => r.id === id);
     if (req) openVerifyModal(req);
@@ -1260,7 +1503,36 @@ $("#delete-account-form").addEventListener("submit", async e => {
   }
 });
 
+$("#qr-regenerate-btn").addEventListener("click", () => {
+  if (activeQrRequestId) openQrShowModal(activeQrRequestId);
+});
+$("#qr-show-dialog").addEventListener("close", stopQrCountdown);
+$("#qr-scan-dialog").addEventListener("close", () => { stopQrScanner(); });
+$("#qr-retry-camera-btn").addEventListener("click", () => {
+  if (activeQrRequestId) startQrCamera(activeQrRequestId);
+});
+$("#qr-manual-form").addEventListener("submit", e => {
+  e.preventDefault();
+  if (!activeQrRequestId) return;
+  const code = new FormData(e.currentTarget).get("qrPayload");
+  submitQrVerification(activeQrRequestId, code);
+});
+$("#install-app-btn").addEventListener("click", async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  updateInstallCard();
+});
+
+registerServiceWorker();
 applyTheme();
 setupSelects();
+updateInstallCard();
 if (getToken()) showApp(); else showAuth();
-window.addEventListener("beforeunload", () => objectUrls.forEach(URL.revokeObjectURL));
+dismissSplash();
+window.addEventListener("beforeunload", () => {
+  stopQrScanner();
+  stopQrCountdown();
+  objectUrls.forEach(URL.revokeObjectURL);
+});

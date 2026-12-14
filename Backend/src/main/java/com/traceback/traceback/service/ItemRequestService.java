@@ -4,6 +4,7 @@ package com.traceback.traceback.service;
 import com.traceback.traceback.dto.ItemRequestRequest;
 import com.traceback.traceback.dto.ItemRequestResponse;
 import com.traceback.traceback.dto.OwnershipVerificationRequest;
+import com.traceback.traceback.dto.QrTokenResponse;
 
 import com.traceback.traceback.exception.ReportNotFoundException;
 
@@ -19,15 +20,25 @@ import com.traceback.traceback.repository.ItemRequestRepository;
 import com.traceback.traceback.repository.LostReportRepository;
 import com.traceback.traceback.repository.UserRepository;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Base64;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
 
 @Service
 public class ItemRequestService {
+
+    private static final String QR_PREFIX = "TRACEBACK_QR:";
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final ItemRequestRepository itemRequestRepository;
     private final LostReportRepository lostReportRepository;
@@ -36,6 +47,9 @@ public class ItemRequestService {
     private final NotificationService notificationService;
     private final MatchingService matchingService;
     private final PointsService pointsService;
+
+    @Value("${app.qr.token-ttl-minutes:10}")
+    private long qrTokenTtlMinutes;
 
     public ItemRequestService(
             ItemRequestRepository itemRequestRepository,
@@ -461,6 +475,119 @@ public class ItemRequestService {
         }
 
         return mapToResponse(saved);
+    }
+
+    // 9b. Finder generates a single-use, time-limited QR handover token
+    public QrTokenResponse generateQrToken(String requestId, String email) {
+        User finder = getUser(email);
+        ItemRequest request = getRequest(requestId);
+
+        verifyFinder(request, finder.getId());
+        verifyAccepted(request);
+
+        byte[] randomBytes = new byte[24];
+        SECURE_RANDOM.nextBytes(randomBytes);
+        String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
+
+        LocalDateTime now = LocalDateTime.now();
+        long ttlMinutes = Math.max(1L, qrTokenTtlMinutes);
+        LocalDateTime expiresAt = now.plusMinutes(ttlMinutes);
+
+        request.setQrTokenHash(sha256Hex(rawToken));
+        request.setQrTokenExpiresAt(expiresAt);
+        request.setQrTokenUsed(false);
+        request.setQrTokenUsedAt(null);
+        request.setUpdatedAt(now);
+        itemRequestRepository.save(request);
+
+        String qrPayload = QR_PREFIX + request.getId() + ":" + rawToken;
+        return new QrTokenResponse(request.getId(), qrPayload, expiresAt, ttlMinutes * 60L);
+    }
+
+    // 9c. Claimant scans the finder's QR code to verify physical handover and complete return
+    public ItemRequestResponse verifyQrHandover(
+            String expectedRequestId,
+            String qrPayload,
+            String email
+    ) {
+        User claimant = getUser(email);
+
+        if (qrPayload == null || !qrPayload.startsWith(QR_PREFIX)) {
+            throw new IllegalArgumentException("Invalid QR code");
+        }
+
+        String remainder = qrPayload.substring(QR_PREFIX.length());
+        int splitIdx = remainder.indexOf(':');
+        if (splitIdx <= 0 || splitIdx >= remainder.length() - 1) {
+            throw new IllegalArgumentException("Invalid QR code");
+        }
+
+        String parsedRequestId = remainder.substring(0, splitIdx).trim();
+        String rawToken = remainder.substring(splitIdx + 1).trim();
+
+        if (expectedRequestId != null && !expectedRequestId.isBlank()
+                && !Objects.equals(expectedRequestId.trim(), parsedRequestId)) {
+            throw new IllegalArgumentException("This QR code does not belong to the selected claim request");
+        }
+
+        ItemRequest request = getRequest(parsedRequestId);
+        verifyClaimant(request, claimant.getId());
+
+        if (request.getStatus() != RequestStatus.ACCEPTED) {
+            throw new IllegalArgumentException("QR handover verification is allowed only for accepted requests");
+        }
+
+        if (request.getQrTokenHash() == null || request.getQrTokenHash().isBlank()) {
+            throw new IllegalArgumentException("No active QR handover code exists for this request");
+        }
+
+        if (request.isQrTokenUsed()) {
+            throw new IllegalArgumentException("This QR code has already been used");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        if (request.getQrTokenExpiresAt() == null || now.isAfter(request.getQrTokenExpiresAt())) {
+            throw new IllegalArgumentException("QR code has expired. Ask the finder to generate a new one.");
+        }
+
+        byte[] expectedBytes = request.getQrTokenHash().getBytes(StandardCharsets.UTF_8);
+        byte[] actualBytes = sha256Hex(rawToken).getBytes(StandardCharsets.UTF_8);
+        if (!MessageDigest.isEqual(expectedBytes, actualBytes)) {
+            throw new IllegalArgumentException("Invalid QR code");
+        }
+
+        request.setQrTokenUsed(true);
+        request.setQrTokenUsedAt(now);
+
+        if (!request.isFinderHandoverConfirmed()) {
+            request.setFinderHandoverConfirmed(true);
+            request.setHandoverConfirmedAt(now);
+        }
+        if (!request.isClaimantReceiptConfirmed()) {
+            request.setClaimantReceiptConfirmed(true);
+            request.setReceiptConfirmedAt(now);
+        }
+        request.setUpdatedAt(now);
+
+        completeReturnIfBothConfirmed(request, now);
+
+        ItemRequest saved = itemRequestRepository.save(request);
+        if (saved.getStatus() == RequestStatus.COMPLETED) {
+            awardPointsForCompletedReturn(saved);
+            notifyReturnCompleted(saved);
+        }
+
+        return mapToResponse(saved);
+    }
+
+    private String sha256Hex(String value) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hash);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 unavailable", e);
+        }
     }
 
     // 10. Complete return after both confirmations
