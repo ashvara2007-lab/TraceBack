@@ -205,92 +205,24 @@
     </header>
 
     <main class="app-main">
-      <!-- 1. COMPACT MOBILE-FIRST HOME PAGE (NO RECENT LISTINGS OR STAT CLUTTER) -->
+      <!-- 1. COMPACT MOBILE-FIRST HOME PAGE -->
       <section class="page active" id="page-dashboard">
         <div class="welcome-header">
           <div>
             <h1 id="welcome-heading">Good morning, <span id="welcome-name">there</span>.</h1>
-            <p class="muted">Report a missing item, register something found, or check matches.</p>
+            <p class="muted">Find your belongings or help return one across campus.</p>
           </div>
+          <button type="button" class="text-btn" id="open-guide-btn" aria-label="How to use TraceBack">How it works</button>
         </div>
 
-        <!-- Two prominent one-handed actions -->
-        <div class="primary-action-pair" role="group" aria-label="Primary actions">
-          <button type="button" class="action-tile action-tile-primary" id="qa-lost">
-            <span class="action-tile-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            </span>
-            <div>
-              <strong>I Lost Something</strong>
-              <span>File a lost report</span>
-            </div>
-          </button>
-          <button type="button" class="action-tile" id="qa-found">
-            <span class="action-tile-icon" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
-            </span>
-            <div>
-              <strong>I Found Something</strong>
-              <span>Help return an item</span>
-            </div>
-          </button>
-        </div>
-
-        <div id="welcome-back-banner" class="alert-banner hidden" role="status">
-          <div>
-            <strong id="welcome-banner-title">You have unread alerts</strong>
-            <p id="welcome-banner-text" class="muted" style="margin:2px 0 0;font-size:13px"></p>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="btn btn-primary btn-sm" id="welcome-banner-review-btn">Open Notifications</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="welcome-banner-dismiss-btn">Dismiss</button>
-          </div>
-        </div>
-
-        <div id="complete-profile-banner" class="alert-banner warning-banner hidden" role="status">
-          <div>
-            <strong>Add your mobile number</strong>
-            <p class="muted" style="margin:2px 0 0;font-size:13px">Add a phone number in Profile so matched participants can coordinate handovers once a claim is accepted.</p>
-          </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="btn btn-primary btn-sm" id="complete-profile-go-btn">Update profile</button>
-            <button type="button" class="btn btn-secondary btn-sm" id="complete-profile-dismiss-btn">Later</button>
-          </div>
-        </div>
-
-        <div id="onboarding-card" class="onboarding-card hidden" role="region" aria-label="Quick guide">
-          <div class="onboarding-top">
-            <div>
-              <span class="section-label">Quick Guide</span>
-              <h3>How TraceBack works</h3>
-            </div>
-            <button type="button" class="btn btn-secondary btn-sm" id="dismiss-onboarding-btn">Got it</button>
-          </div>
-          <div class="onboarding-steps">
-            <div class="onboarding-step">
-              <strong>1. Report clearly</strong>
-              <span>Include brand, location, date, and unique marks.</span>
-            </div>
-            <div class="onboarding-step">
-              <strong>2. Match alerts</strong>
-              <span>Get notified when a matching found item arrives.</span>
-            </div>
-            <div class="onboarding-step">
-              <strong>3. Verify &amp; scan QR</strong>
-              <span>Confirm ownership and scan a single-use QR at handover.</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Compact Search & Discover -->
-        <section class="home-search-card" aria-label="Search campus listings">
-          <form id="home-search-form" class="home-search-form">
-            <input id="home-search-input" type="search" placeholder="Search for phones, wallets, ID cards, bags..." aria-label="Search lost and found items">
-            <select id="home-category-select" aria-label="Filter by category"><option value="">All categories</option></select>
-            <button type="submit" class="btn btn-primary">Search</button>
+        <!-- Unified Compact Search Pill -->
+        <section class="home-search-wrap" aria-label="Search campus listings">
+          <form id="home-search-form" class="home-search-bar">
+            <svg class="search-prefix-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="home-search-input" type="search" placeholder="Search phones, ID cards, keys, wallets…" aria-label="Search lost and found items">
+            <button type="submit" class="btn btn-primary btn-sm">Search</button>
           </form>
-          <div class="search-suggestions">
-            <span>Popular:</span>
+          <div class="search-chip-rail" aria-label="Popular searches">
             <button type="button" class="suggestion-chip" data-quick-search="Phone">Phone</button>
             <button type="button" class="suggestion-chip" data-quick-search="ID card">ID card</button>
             <button type="button" class="suggestion-chip" data-quick-search="Wallet">Wallet</button>
@@ -300,40 +232,77 @@
           </div>
         </section>
 
-        <!-- Potential Matches (shown when matches exist) -->
-        <section id="home-matches-section" class="home-section hidden">
-          <div class="section-header-row">
-            <div>
-              <span class="section-label">Suggested Matches</span>
-              <h2>Potential matches for your reports</h2>
-            </div>
-            <button type="button" class="text-btn" id="home-all-matches-btn">All matches →</button>
+        <!-- Compact Dual Action Cards -->
+        <div class="primary-action-pair" role="group" aria-label="Primary actions">
+          <button type="button" class="action-card action-card-primary" id="qa-lost">
+            <span class="action-card-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </span>
+            <span class="action-card-copy">
+              <strong>I Lost Something</strong>
+              <small>File lost report</small>
+            </span>
+          </button>
+          <button type="button" class="action-card" id="qa-found">
+            <span class="action-card-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            </span>
+            <span class="action-card-copy">
+              <strong>I Found Something</strong>
+              <small>Log found item</small>
+            </span>
+          </button>
+        </div>
+
+        <!-- Compact Contextual Banners (Shown only when actionable) -->
+        <div id="welcome-back-banner" class="slim-alert-strip hidden" role="status">
+          <span class="slim-alert-dot" aria-hidden="true"></span>
+          <div class="slim-alert-copy">
+            <strong id="welcome-banner-title">Unread updates</strong>
+            <span id="welcome-banner-text" class="muted"></span>
           </div>
-          <div id="home-matches-grid" class="item-grid"></div>
+          <div class="slim-alert-actions">
+            <button type="button" class="btn btn-soft btn-sm" id="welcome-banner-review-btn">Open</button>
+            <button type="button" class="icon-btn-xs" id="welcome-banner-dismiss-btn" aria-label="Dismiss alert">×</button>
+          </div>
+        </div>
+
+        <div id="complete-profile-banner" class="slim-alert-strip warning hidden" role="status">
+          <div class="slim-alert-copy">
+            <strong>Add mobile number</strong>
+            <span class="muted">Needed for meetup coordination if a claim is accepted.</span>
+          </div>
+          <div class="slim-alert-actions">
+            <button type="button" class="btn btn-soft btn-sm" id="complete-profile-go-btn">Add</button>
+            <button type="button" class="icon-btn-xs" id="complete-profile-dismiss-btn" aria-label="Dismiss reminder">×</button>
+          </div>
+        </div>
+
+        <!-- Compact Category Rail / Discovery -->
+        <section class="home-section">
+          <div class="section-header-row">
+            <h2>Browse categories</h2>
+            <button type="button" class="text-btn" data-page="browse">Browse all →</button>
+          </div>
+          <div id="home-categories-grid" class="category-rail" aria-label="Item categories"></div>
         </section>
 
-        <!-- Pending Requests & Handovers (shown when active requests need attention) -->
+        <!-- Potential Matches (shown only when matches exist) -->
+        <section id="home-matches-section" class="home-section hidden">
+          <div class="section-header-row">
+            <h2>Potential matches</h2>
+            <button type="button" class="text-btn" id="home-all-matches-btn">All matches →</button>
+          </div>
+          <div id="home-matches-grid" class="match-stack"></div>
+        </section>
+
+        <!-- Pending Requests & Handovers (shown only when active requests need attention) -->
         <section id="home-pending-requests-section" class="home-section hidden">
           <div class="section-header-row">
-            <div>
-              <span class="section-label">Pending Requests</span>
-              <h2>Active claims &amp; handovers</h2>
-            </div>
+            <h2>Pending requests</h2>
             <button type="button" class="text-btn" id="home-all-claims-btn">All claims →</button>
           </div>
           <div id="home-pending-requests-list" class="stack-list"></div>
-        </section>
-
-        <!-- Category Navigation -->
-        <section class="home-section">
-          <div class="section-header-row">
-            <div>
-              <span class="section-label">Categories</span>
-              <h2>Browse by category</h2>
-            </div>
-            <button type="button" class="text-btn" data-page="browse">Browse directory →</button>
-          </div>
-          <div id="home-categories-grid" class="category-grid"></div>
         </section>
       </section>
 
@@ -535,29 +504,26 @@
           </div>
         </div>
 
-        <div class="segmented-tabs" role="tablist" aria-label="Activity sections">
+        <div class="segmented-tabs activity-tabs" role="tablist" aria-label="Activity sections">
           <button type="button" class="seg-tab active" data-activity-tab="matches">Matches</button>
-          <button type="button" class="seg-tab" data-activity-tab="claims">Claims &amp; Handovers</button>
+          <button type="button" class="seg-tab" data-activity-tab="claims">Claims</button>
           <button type="button" class="seg-tab" data-activity-tab="stats">Stats &amp; Points</button>
         </div>
 
-        <!-- Matches Tab -->
+        <!-- Matches Tab (Simplified: No confidence filter, direct results, distinct 3-state handling) -->
         <div id="activity-matches-panel">
-          <div class="alert-banner" style="margin-bottom:14px">
-            <div>
-              <strong>Match suggestions require ownership verification</strong>
-              <p class="muted" style="margin:2px 0 0;font-size:12.5px">High scores are suggestions only. View details and submit proof so the finder can verify ownership.</p>
-            </div>
+          <p class="inline-info-note">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+            <span>Matches are suggestions only — submit ownership proof to verify and claim.</span>
+          </p>
+          <div class="matches-toolbar">
+            <input id="matches-search" class="search-input" type="search" placeholder="Search matches…">
+            <select id="matches-report-filter" class="filter-select hidden" aria-label="Filter by lost report"><option value="">All reports</option></select>
+            <button type="button" class="icon-btn" id="refresh-matches-btn" aria-label="Refresh matches" title="Refresh matches">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            </button>
           </div>
-          <div class="filter-bar">
-            <div class="filter-row">
-              <input id="matches-search" class="search-input" type="search" placeholder="Search matched items…">
-              <select id="matches-report-filter" class="filter-select"><option value="">All open lost reports</option></select>
-              <select id="matches-confidence-filter" class="filter-select"><option value="">All confidence</option><option value="HIGH">High confidence</option><option value="MEDIUM">Medium confidence</option><option value="LOW">Low confidence</option></select>
-              <button type="button" class="btn btn-secondary btn-sm" id="refresh-matches-btn">↻ Refresh</button>
-            </div>
-          </div>
-          <div id="matches-list" class="item-grid"></div>
+          <div id="matches-list" class="match-stack"></div>
         </div>
 
         <!-- Claims Tab -->
@@ -740,6 +706,167 @@
                   <p id="password-error" class="form-error hidden"></p>
                   <button class="btn btn-primary btn-wide" type="submit">Update password</button>
                 </form>
+              </div>
+            </div>
+
+            <div class="card" id="profile-help-section">
+              <div class="section-header-row" style="margin-bottom:6px">
+                <h3>How to Use TraceBack</h3>
+                <span class="badge badge-primary">Student Guide</span>
+              </div>
+              <p class="muted" style="font-size:13px;margin-bottom:12px">Tap any topic below for quick step-by-step help.</p>
+              <div class="guide-list">
+                <details class="guide-accordion">
+                  <summary>
+                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+                    <span>1. How to report a lost item</span>
+                  </summary>
+                  <div class="guide-body">
+                    <ol>
+                      <li>Tap <strong>Report</strong> (or <strong>I Lost Something</strong> on Home).</li>
+                      <li>Enter a clear item name, category, optional brand, last seen campus location, and date lost.</li>
+                      <li>Add specific marks or identifiers in Distinguishing features to improve match accuracy, then submit.</li>
+                    </ol>
+                  </div>
+                </details>
+
+                <details class="guide-accordion">
+                  <summary>
+                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
+                    <span>2. How to report a found item</span>
+                  </summary>
+                  <div class="guide-body">
+                    <ol>
+                      <li>Tap <strong>I Found Something</strong> and describe what you found along with location and date.</li>
+                      <li>Attach a clear photo (required for found items).</li>
+                      <li>Keep private identifiers (like inner wallet contents or lockscreen notes) unmentioned so the real owner can prove ownership.</li>
+                    </ol>
+                  </div>
+                </details>
+
+                <details class="guide-accordion">
+                  <summary>
+                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></span>
+                    <span>3. How to search and browse reported items</span>
+                  </summary>
+                  <div class="guide-body">
+                    <ol>
+                      <li>Open <strong>Browse</strong> from the bottom bar (or search directly from Home).</li>
+                      <li>Switch between <strong>All items</strong>, <strong>Lost items</strong>, and <strong>Found items</strong>.</li>
+                      <li>Use keyword search, category, location, date range, and sorting to narrow active listings.</li>
+                    </ol>
+                  </div>
+                </details>
+
+                <details class="guide-accordion">
+                  <summary>
+                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></span>
+                    <span>4. How automatic match suggestions work</span>
+                  </summary>
+                  <div class="guide-body">
+                    <ol>
+                      <li>Whenever a new lost or found report is filed, TraceBack compares titles, synonyms, brands, descriptions, categories, locations, and dates.</li>
+                      <li>Potential matches appear automatically in <strong>Activity → Matches</strong> for the lost-item owner.</li>
+                      <li>Matches are helpful suggestions only—they never confirm ownership automatically.</li>
+                    </ol>
+                  </div>
+                </details>
+
+                <details class="guide-accordion">
+                  <summary>
+                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M21 12c.552 0 1-.448 1-1V5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v6c0 .552.448 1 1 1"/><path d="M3 12v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/></svg></span>
+                    <span>5. How to submit ownership proof</span>
+                  </summary>
+                  <div class="guide-body">
+                    <ol>
+                      <li>Open a potential match (or eligible found item) and tap <strong>Claim item</strong>.</li>
+                      <li>Select your corresponding open lost report.</li>
+                      <li>Write specific proof only the rightful owner knows (scratches, stickers, case details, or contents).</li>
+                    </ol>
+                  </div>
+                </details>
+
+                <details class="guide-accordion">
+                  <summary>
+                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg></span>
+                    <span>6. How to accept or reject a claim</span>
+                  </summary>
+                  <div class="guide-body">
+                    <ol>
+                      <li>Finders open <strong>Activity → Claims → Claims I received</strong>.</li>
+                      <li>Tap <strong>Review &amp; verify</strong>, read the claimant’s explanation, and mark verification as Verified or Failed.</li>
+                      <li>Once verified, tap <strong>Accept claim</strong> to unlock campus meetup scheduling and QR handover, or reject if details mismatch.</li>
+                    </ol>
+                  </div>
+                </details>
+
+                <details class="guide-accordion">
+                  <summary>
+                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/></svg></span>
+                    <span>7. How to complete the QR handover process</span>
+                  </summary>
+                  <div class="guide-body">
+                    <ol>
+                      <li>Coordinate a safe public campus spot using <strong>Timeline &amp; Details → Handover Meetup</strong>.</li>
+                      <li>When meeting in person, the finder taps <strong>Show Handover QR</strong> (valid 10 minutes, single use).</li>
+                      <li>The claimant taps <strong>Scan Handover QR</strong> with their camera (or enters the handover code) to complete the return cleanly.</li>
+                    </ol>
+                  </div>
+                </details>
+
+                <details class="guide-accordion">
+                  <summary>
+                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+                    <span>8. How notifications work</span>
+                  </summary>
+                  <div class="guide-body">
+                    <ol>
+                      <li>The top-right bell badge and <strong>Alerts</strong> tab show unread match alerts, claims, verifications, meetup updates, and completed returns.</li>
+                      <li>Tapping any notification marks it read and takes you directly to that match or claim.</li>
+                      <li>Manage alert toggles anytime above under <strong>Appearance &amp; Notifications</strong>.</li>
+                    </ol>
+                  </div>
+                </details>
+
+                <details class="guide-accordion">
+                  <summary>
+                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+                    <span>9. How points are awarded</span>
+                  </summary>
+                  <div class="guide-body">
+                    <ol>
+                      <li><strong>+5 points</strong> when you register a genuine found item report.</li>
+                      <li><strong>+25 additional points</strong> to the finder once both handover and receipt confirmations complete the return.</li>
+                      <li>Reporting or recovering a lost item awards <strong>0 points</strong>—points reward finders helping the community.</li>
+                    </ol>
+                  </div>
+                </details>
+
+                <details class="guide-accordion">
+                  <summary>
+                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                    <span>10. Protecting personal info &amp; contact details</span>
+                  </summary>
+                  <div class="guide-body">
+                    <ol>
+                      <li>Your mobile number and campus ID are never shown on public listings or match lists.</li>
+                      <li>Contact details unlock only between the finder and claimant after ownership is verified and the claim is accepted.</li>
+                      <li>Found item photos require authentication and matching eligibility—always meet in busy campus areas like the Library or Main Block desk.</li>
+                    </ol>
+                  </div>
+                </details>
+              </div>
+
+              <div class="faq-mini">
+                <h4>Quick FAQ &amp; Handover Tips</h4>
+                <details class="guide-accordion">
+                  <summary><span>What if someone refuses QR handover or a dispute occurs?</span></summary>
+                  <div class="guide-body"><p>Never force a handover. Meet at an official campus security desk or student affairs counter during daytime hours and ask campus staff to hold or witness the return.</p></div>
+                </details>
+                <details class="guide-accordion">
+                  <summary><span>Why can’t I see photos on all found items?</span></summary>
+                  <div class="guide-body"><p>Found-item photographs stay protected so false claimants cannot copy visual details before proving ownership.</p></div>
+                </details>
               </div>
             </div>
 

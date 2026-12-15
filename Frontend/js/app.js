@@ -221,7 +221,7 @@ function fillSelect(select, values, first = "Choose…") {
 }
 
 function setupSelects() {
-  $$("#lost-form select[name=category],#found-form select[name=category],#lost-category,#found-category,#home-category-select")
+  $$("#lost-form select[name=category],#found-form select[name=category],#lost-category,#found-category")
     .forEach(s => fillCategorySelect(s, (s.id && !s.name) ? "All categories" : "Choose category"));
   $$("#lost-form select[name=location],#found-form select[name=location],#lost-location-filter,#found-location-filter")
     .forEach(s => fillSelect(s, locations, s.id ? "All locations" : "Choose campus location"));
@@ -471,6 +471,10 @@ function showAuth(mode = "login", intent = null) {
   notificationsCache = [];
   authorizedFoundItemIds = new Set();
   lastKnownUnreadCount = null;
+  ["#requests-list", "#matches-list", "#home-matches-grid", "#home-pending-requests-list", "#lost-list", "#found-list", "#notifications-list", "#recent-activity"]
+    .forEach(sel => { const el = $(sel); if (el) el.innerHTML = ""; });
+  $("#home-matches-section")?.classList.add("hidden");
+  $("#home-pending-requests-section")?.classList.add("hidden");
   initGoogleSignIn();
 }
 
@@ -485,6 +489,12 @@ function showApp() {
   $$("[data-request-tab]").forEach(x => x.classList.toggle("active", x.dataset.requestTab === "sent"));
   $$("[data-activity-tab]").forEach(x => x.classList.toggle("active", x.dataset.activityTab === "matches"));
   $$("[data-browse-tab]").forEach(x => x.classList.toggle("active", x.dataset.browseTab === "all"));
+  $$("[data-notif-filter]").forEach(x => x.classList.toggle("active", x.dataset.notifFilter === "all"));
+  $("#activity-matches-panel")?.classList.remove("hidden");
+  $("#activity-claims-panel")?.classList.add("hidden");
+  $("#activity-stats-panel")?.classList.add("hidden");
+  $("#lost-browse-panel")?.classList.remove("hidden");
+  $("#found-browse-panel")?.classList.remove("hidden");
   syncUserHeader();
   renderCategoryCards("#home-categories-grid");
 
@@ -614,13 +624,6 @@ function isImageAuthorizedForCard(item, kind) {
 }
 
 function updateOnboardingAndProfilePrompts(profile) {
-  const uid = profile?.userId || currentUser()?.userId || "anon";
-  const onboardKey = `traceback_onboarding_dismissed_${uid}`;
-  const onboardCard = $("#onboarding-card");
-  if (onboardCard) {
-    onboardCard.classList.toggle("hidden", localStorage.getItem(onboardKey) === "1");
-  }
-
   const profileBanner = $("#complete-profile-banner");
   if (profileBanner) {
     const needsPhone = profile?.hasPassword === false && !profile?.phoneNumber && sessionStorage.getItem("traceback_phone_prompt_dismissed") !== "1";
@@ -648,6 +651,41 @@ function renderWelcomeBackBanner(summary) {
   banner.classList.remove("hidden");
 }
 
+function matchCardHtml(m) {
+  return `
+    <article class="match-card" data-match-key="${m.lostReportId}:${m.foundItemId}">
+      <div class="match-card-top">
+        <div class="match-thumb" data-image-id="${m.imageId || ""}">
+          ${categoryIconSvg(m.category)}
+        </div>
+        <div class="match-head-copy">
+          <div class="match-meta-line">
+            <span class="badge badge-neutral">${categoryLabel(m.category)}</span>
+            <span class="badge badge-primary">${m.matchScore}% match</span>
+          </div>
+          <h3>${escapeHtml(m.title)}</h3>
+          <div class="match-meta-line">
+            <span>${label(m.location)}</span>
+            <span>·</span>
+            <span>${dateLabel(m.foundDate)}</span>
+          </div>
+        </div>
+      </div>
+      <p class="match-desc">${escapeHtml(m.description || "No description provided.")}</p>
+      <div class="match-reason">${escapeHtml(m.matchExplanation || "Suggested match based on your lost report.")}</div>
+      <div class="match-card-foot">
+        <small class="muted" style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">For: ${escapeHtml(m.lostReportTitle || m.lostComplaintNumber || "Lost report")}</small>
+        <div style="display:flex;gap:8px;flex-shrink:0;align-items:center">
+          <button type="button" class="btn btn-secondary btn-sm match-detail-btn" data-lost="${m.lostReportId}" data-found="${m.foundItemId}">View Match</button>
+          ${m.alreadyRequested
+            ? '<span class="badge badge-neutral">Claim sent</span>'
+            : `<button type="button" class="btn btn-primary btn-sm match-claim-btn" data-lost="${m.lostReportId}" data-found="${m.foundItemId}">Claim</button>`}
+        </div>
+      </div>
+    </article>
+  `;
+}
+
 function renderHomeRecommendedMatches(matches) {
   const section = $("#home-matches-section");
   const root = $("#home-matches-grid");
@@ -658,33 +696,7 @@ function renderHomeRecommendedMatches(matches) {
     return;
   }
   section.classList.remove("hidden");
-  const top = matches.slice(0, 3);
-  root.innerHTML = top.map(m => {
-    const conf = confidenceMeta(m.confidenceLevel || (m.matchScore >= 82 ? "HIGH" : m.matchScore >= 68 ? "MEDIUM" : "LOW"));
-    return `
-      <article class="item-card" data-match-key="${m.lostReportId}:${m.foundItemId}">
-        <div class="item-photo" data-image-id="${m.imageId || ""}">
-          <div class="photo-placeholder">${categoryIconSvg(m.category)}<span>Loading photo…</span></div>
-        </div>
-        <div class="item-body">
-          <div class="item-meta">
-            <span class="badge badge-neutral">${categoryLabel(m.category)}</span>
-            <span class="badge ${conf.cls}">${m.matchScore}% · ${conf.text}</span>
-          </div>
-          <h3>${escapeHtml(m.title)}</h3>
-          <div class="match-reason">${escapeHtml(m.matchExplanation || "Potential match suggestion")}</div>
-          <div class="item-foot"><span>${label(m.location)}</span><span>${dateLabel(m.foundDate)}</span></div>
-          <small class="muted" style="margin-top:6px">Suggestion for ${escapeHtml(m.lostComplaintNumber || "")} · Requires verification</small>
-          <div class="item-actions">
-            <button type="button" class="btn btn-secondary match-detail-btn" data-lost="${m.lostReportId}" data-found="${m.foundItemId}">View details</button>
-            ${m.alreadyRequested
-              ? '<span class="badge badge-neutral" style="align-self:center">Claim sent</span>'
-              : `<button type="button" class="btn btn-primary match-claim-btn" data-lost="${m.lostReportId}" data-found="${m.foundItemId}">Claim</button>`}
-          </div>
-        </div>
-      </article>
-    `;
-  }).join("");
+  root.innerHTML = matches.slice(0, 2).map(matchCardHtml).join("");
 
   for (const el of $$("[data-image-id]", root)) {
     const id = el.dataset.imageId;
@@ -1088,7 +1100,7 @@ function confidenceMeta(level = "LOW") {
 
 async function loadMatches(preselectReportId = null) {
   const root = $("#matches-list");
-  root.innerHTML = skeletonCards(3);
+  root.innerHTML = skeletonRows(3);
   try {
     const [matches, myLost] = await Promise.all([api("/api/matches"), api("/api/lost-reports/my")]);
     matchesList = matches || [];
@@ -1098,8 +1110,9 @@ async function loadMatches(preselectReportId = null) {
     const openReports = (myLost || []).filter(r => !r.archived && r.status === "OPEN");
     const select = $("#matches-report-filter");
     const currentSelection = preselectReportId ?? select.value;
-    select.innerHTML = '<option value="">All open lost reports</option>' +
+    select.innerHTML = '<option value="">All reports</option>' +
       openReports.map(r => `<option value="${r.id}">${escapeHtml(r.complaintNumber)} — ${escapeHtml(r.title)}</option>`).join("");
+    select.classList.toggle("hidden", openReports.length <= 1 && !preselectReportId);
     if (currentSelection && openReports.some(r => r.id === currentSelection)) {
       select.value = currentSelection;
     }
@@ -1107,54 +1120,43 @@ async function loadMatches(preselectReportId = null) {
     filterMatches();
   } catch (e) {
     toast(e.message, true);
-    root.innerHTML = emptyStateHtml("Unable to load matches right now");
+    root.innerHTML = emptyStateHtml(
+      "Unable to load matches",
+      e?.message || "Please check your network connection and try again.",
+      "retry-matches-btn"
+    );
   }
 }
 
 async function filterMatches() {
   const root = $("#matches-list");
-  const term = ($("#matches-search")?.value || "").toLowerCase();
+  const term = ($("#matches-search")?.value || "").trim().toLowerCase();
   const reportId = $("#matches-report-filter")?.value || "";
-  const confFilter = $("#matches-confidence-filter")?.value || "";
 
-  const filtered = matchesList.filter(m => {
-    const conf = (m.confidenceLevel || (m.matchScore >= 82 ? "HIGH" : m.matchScore >= 68 ? "MEDIUM" : "LOW")).toUpperCase();
-    return (!reportId || m.lostReportId === reportId) &&
-      (!confFilter || conf === confFilter) &&
-      (`${m.title} ${m.description} ${m.brand || ""} ${m.distinguishingFeatures || ""} ${m.location} ${m.category} ${m.foundNumber} ${m.lostReportTitle || ""}`).toLowerCase().includes(term);
-  });
+  const filtered = matchesList.filter(m =>
+    (!reportId || m.lostReportId === reportId) &&
+    (!term || (`${m.title} ${m.description} ${m.brand || ""} ${m.distinguishingFeatures || ""} ${m.location} ${m.category} ${m.foundNumber} ${m.lostReportTitle || ""}`).toLowerCase().includes(term))
+  );
 
   if (!filtered.length) {
-    root.innerHTML = emptyStateHtml("No potential matches found yet", "When a similar found item is reported, TraceBack will alert you automatically.");
+    if (matchesList.length && (term || reportId)) {
+      root.innerHTML = emptyStateHtml(
+        "No matches fit your filter",
+        "Try clearing your search or selecting all lost reports.",
+        "clear-matches-search-btn"
+      );
+      const clearBtn = $("#clear-matches-search-btn");
+      if (clearBtn) clearBtn.textContent = "Show all matches";
+    } else {
+      root.innerHTML = emptyStateHtml(
+        "No potential matches found yet",
+        "When a similar found item is reported on campus, TraceBack will alert you automatically."
+      );
+    }
     return;
   }
 
-  root.innerHTML = filtered.map(m => {
-    const conf = confidenceMeta(m.confidenceLevel || (m.matchScore >= 82 ? "HIGH" : m.matchScore >= 68 ? "MEDIUM" : "LOW"));
-    return `
-    <article class="item-card" data-match-key="${m.lostReportId}:${m.foundItemId}">
-      <div class="item-photo" data-image-id="${m.imageId || ""}">
-        <div class="photo-placeholder">${categoryIconSvg(m.category)}<span>Loading photo…</span></div>
-      </div>
-      <div class="item-body">
-        <div class="item-meta">
-          <span class="badge badge-neutral">${categoryLabel(m.category)}</span>
-          <span class="badge ${conf.cls}">${m.matchScore}% · ${conf.text}</span>
-        </div>
-        <h3>${escapeHtml(m.title)}</h3>
-        <p>${escapeHtml(m.description || "No description provided.")}</p>
-        <div class="match-reason">${escapeHtml(m.matchExplanation || "Potential match suggestion")}</div>
-        <div class="item-foot"><span>${label(m.location)}</span><span>${dateLabel(m.foundDate)}</span></div>
-        <small class="muted" style="margin-top:6px">For ${escapeHtml(m.lostComplaintNumber || "")}: ${escapeHtml(m.lostReportTitle || "")}</small>
-        <div class="item-actions">
-          <button type="button" class="btn btn-secondary btn-sm match-detail-btn" data-lost="${m.lostReportId}" data-found="${m.foundItemId}">View details</button>
-          ${m.alreadyRequested
-            ? '<span class="badge badge-neutral" style="align-self:center">Claim sent</span>'
-            : `<button type="button" class="btn btn-primary btn-sm match-claim-btn" data-lost="${m.lostReportId}" data-found="${m.foundItemId}">Claim item</button>`}
-        </div>
-      </div>
-    </article>`;
-  }).join("");
+  root.innerHTML = filtered.map(matchCardHtml).join("");
 
   for (const el of $$("[data-image-id]", root)) {
     const id = el.dataset.imageId;
@@ -2018,6 +2020,13 @@ document.addEventListener("click", e => {
   if (e.target.id === "retry-lost-btn") { loadLost(); return; }
   if (e.target.id === "retry-found-btn") { loadFound(); return; }
   if (e.target.id === "retry-notifs-btn") { loadNotificationCentre(); return; }
+  if (e.target.id === "retry-matches-btn") { loadMatches(); return; }
+  if (e.target.id === "clear-matches-search-btn") {
+    $("#matches-search").value = "";
+    $("#matches-report-filter").value = "";
+    filterMatches();
+    return;
+  }
 
   const catBtn = e.target.closest("[data-browse-category]");
   if (catBtn) {
@@ -2137,13 +2146,22 @@ $("#header-search-btn")?.addEventListener("click", () => {
 $("#home-search-form")?.addEventListener("submit", e => {
   e.preventDefault();
   const q = ($("#home-search-input")?.value || "").trim();
-  const cat = $("#home-category-select")?.value || "";
   $("#lost-search").value = q;
   $("#found-search").value = q;
-  $("#lost-category").value = cat;
-  $("#found-category").value = cat;
+  $("#lost-category").value = "";
+  $("#found-category").value = "";
   switchBrowseTab("all");
   navigate("browse");
+});
+
+$("#open-guide-btn")?.addEventListener("click", async () => {
+  await navigate("profile");
+  const helpSection = $("#profile-help-section");
+  if (helpSection) {
+    helpSection.scrollIntoView({ behavior: "smooth", block: "start" });
+    const firstTopic = helpSection.querySelector("details.guide-accordion");
+    if (firstTopic) firstTopic.open = true;
+  }
 });
 
 $("#qa-lost").addEventListener("click", () => { switchReportKind("lost"); navigate("report"); });
@@ -2172,11 +2190,6 @@ $("#home-pending-requests-list")?.addEventListener("click", async e => {
 $("#menu-matches-btn")?.addEventListener("click", () => {
   switchActivityTab("matches");
   navigate("activity");
-});
-$("#dismiss-onboarding-btn")?.addEventListener("click", () => {
-  const uid = currentUser()?.userId || "anon";
-  localStorage.setItem(`traceback_onboarding_dismissed_${uid}`, "1");
-  $("#onboarding-card")?.classList.add("hidden");
 });
 $("#complete-profile-go-btn")?.addEventListener("click", () => {
   navigate("profile");
@@ -2323,7 +2336,6 @@ $("#found-list").addEventListener("click", e => {
 $("#refresh-matches-btn").addEventListener("click", () => loadMatches());
 $("#matches-search").addEventListener("input", filterMatches);
 $("#matches-report-filter").addEventListener("change", filterMatches);
-$("#matches-confidence-filter")?.addEventListener("change", filterMatches);
 
 const handleMatchGridClick = e => {
   const detailBtn = e.target.closest(".match-detail-btn");
