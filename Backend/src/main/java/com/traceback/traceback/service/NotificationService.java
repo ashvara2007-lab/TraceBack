@@ -86,8 +86,11 @@ public class NotificationService {
 
     private boolean isSingleShotRequestEvent(String type) {
         return "REQUEST_CREATED".equals(type)
+                || "OWNERSHIP_VERIFIED".equals(type)
+                || "OWNERSHIP_VERIFICATION_FAILED".equals(type)
                 || "REQUEST_ACCEPTED".equals(type)
                 || "REQUEST_REJECTED".equals(type)
+                || "REQUEST_AUTO_REJECTED".equals(type)
                 || "HANDOVER_CONFIRMED".equals(type)
                 || "RECEIPT_CONFIRMED".equals(type)
                 || "RETURN_COMPLETED".equals(type);

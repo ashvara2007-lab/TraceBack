@@ -18,23 +18,22 @@ const categories = [
   "OTHER"
 ];
 
-const categoryLabels = {
-  ELECTRONICS: "Electronics",
-  BAGS: "Bags & Luggage",
-  DOCUMENTS: "ID & Documents",
-  CLOTHING: "Clothing",
-  ACCESSORIES: "Accessories",
-  KEYS: "Keys",
-  BOOKS_AND_NOTES: "Books & Stationery",
-  WATER_BOTTLES: "Bottles & Containers",
-  SPORTS_EQUIPMENT: "Sports & Fitness",
-  PERSONAL_ITEMS: "Personal Items",
-  OTHER: "Other",
-  // Legacy label fallbacks if older docs appear
-  ID_CARDS: "ID & Documents",
-  STATIONERY: "Books & Stationery",
-  WALLET_AND_PURSE: "Accessories",
-  FOOTWEAR: "Clothing"
+const categoryMeta = {
+  ELECTRONICS: { label: "Electronics", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>' },
+  BAGS: { label: "Bags & Luggage", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7V5a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v2"/><rect x="4" y="7" width="16" height="14" rx="3"/><path d="M4 13h16"/></svg>' },
+  DOCUMENTS: { label: "ID & Documents", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h3"/></svg>' },
+  CLOTHING: { label: "Clothing", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 4 5 3-2 4-2-1v10H8V10l-2 1-2-4 5-3a3 3 0 0 0 6 0Z"/></svg>' },
+  ACCESSORIES: { label: "Accessories", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M9 7V3h6v4M9 17v4h6v-4"/></svg>' },
+  KEYS: { label: "Keys", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m11 12 8-8M16 7l3 3M14 9l2 2"/></svg>' },
+  BOOKS_AND_NOTES: { label: "Books & Notes", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>' },
+  WATER_BOTTLES: { label: "Water Bottles", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v3l2 3v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V9l2-3V3Z"/><path d="M7 13h10"/></svg>' },
+  SPORTS_EQUIPMENT: { label: "Sports & Fitness", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6c3.5 3.5 3.5 9.3 0 12.8M18.4 5.6c-3.5 3.5-3.5 9.3 0 12.8M3 12h18"/></svg>' },
+  PERSONAL_ITEMS: { label: "Personal Items", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.42 4.58a5.4 5.4 0 0 0-7.65 0l-.77.78-.77-.78a5.4 5.4 0 0 0-7.65 7.65l8.42 8.42 8.42-8.42a5.4 5.4 0 0 0 0-7.65Z"/></svg>' },
+  OTHER: { label: "Other", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/></svg>' },
+  ID_CARDS: { label: "ID & Documents" },
+  STATIONERY: { label: "Books & Notes" },
+  WALLET_AND_PURSE: { label: "Accessories" },
+  FOOTWEAR: { label: "Clothing" }
 };
 
 const locations = [
@@ -46,13 +45,24 @@ const locations = [
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const BROWSER_NOTIF_KEY = "traceback_browser_notif";
+const THEME_KEY = "traceback_theme";
 
 let lostItems = [];
 let foundItems = [];
 let matchesList = [];
 let requestsCache = [];
+let notificationsCache = [];
 let authorizedFoundItemIds = new Set();
+
+const PAGE_SIZE = 12;
+let browseLimits = { lost: PAGE_SIZE, found: PAGE_SIZE };
+let browseTab = "all";
+let reportKind = "lost";
+let activityTab = "matches";
 let requestTab = "sent";
+let notifFilter = "all";
+let postAuthDestination = null;
+
 let objectUrls = [];
 let previewUrls = { lost: null, found: null };
 let deferredInstallPrompt = null;
@@ -62,6 +72,7 @@ let qrScannerInstance = null;
 let qrScanSubmitting = false;
 let lastKnownUnreadCount = null;
 let googleInitialized = false;
+let pollTimer = null;
 
 function dismissSplash() {
   const splash = $("#app-splash");
@@ -116,8 +127,7 @@ window.addEventListener("appinstalled", () => {
   toast("TraceBack installed on your device.");
 });
 
-// Theme management (light default, dark, system)
-const THEME_KEY = "traceback_theme";
+// Theme management
 const systemMedia = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
 function applyTheme(preference = localStorage.getItem(THEME_KEY) || "light") {
@@ -141,6 +151,7 @@ if (systemMedia?.addEventListener) {
 
 function toast(message, error = false) {
   const el = $("#toast");
+  if (!el) return;
   el.textContent = message;
   el.classList.toggle("error", error);
   el.classList.add("show");
@@ -175,7 +186,11 @@ function label(value = "") {
 }
 
 function categoryLabel(value = "") {
-  return categoryLabels[value] || label(value);
+  return categoryMeta[value]?.label || label(value);
+}
+
+function categoryIconSvg(value = "") {
+  return categoryMeta[value]?.icon || categoryMeta.OTHER.icon;
 }
 
 function dateLabel(value) {
@@ -196,18 +211,45 @@ function escapeHtml(v = "") {
 }
 
 function fillCategorySelect(select, first = "Choose…") {
+  if (!select) return;
   select.innerHTML = `<option value="">${first}</option>` + categories.map(v => `<option value="${v}">${categoryLabel(v)}</option>`).join("");
 }
 
 function fillSelect(select, values, first = "Choose…") {
+  if (!select) return;
   select.innerHTML = `<option value="">${first}</option>` + values.map(v => `<option value="${v}">${label(v)}</option>`).join("");
 }
 
 function setupSelects() {
-  $$("#lost-form select[name=category],#found-form select[name=category],#lost-category,#found-category")
-    .forEach(s => fillCategorySelect(s, s.id ? "All categories" : "Choose category"));
+  $$("#lost-form select[name=category],#found-form select[name=category],#lost-category,#found-category,#home-category-select")
+    .forEach(s => fillCategorySelect(s, (s.id && !s.name) ? "All categories" : "Choose category"));
   $$("#lost-form select[name=location],#found-form select[name=location],#lost-location-filter,#found-location-filter")
     .forEach(s => fillSelect(s, locations, s.id ? "All locations" : "Choose campus location"));
+}
+
+function renderCategoryCards(containerSelector) {
+  const root = $(containerSelector);
+  if (!root) return;
+  root.innerHTML = categories.map(cat => `
+    <button type="button" class="category-card" data-browse-category="${cat}">
+      <span class="category-icon" aria-hidden="true">${categoryIconSvg(cat)}</span>
+      <strong>${escapeHtml(categoryLabel(cat))}</strong>
+    </button>
+  `).join("");
+}
+
+function emptyStateHtml(title, subtitle = "", retryId = "") {
+  return `
+    <div class="empty-state">
+      <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="22" cy="22" r="14"/>
+        <path d="m32 32 10 10"/>
+      </svg>
+      <strong>${escapeHtml(title)}</strong>
+      ${subtitle ? `<span>${escapeHtml(subtitle)}</span>` : ""}
+      ${retryId ? `<div style="margin-top:14px"><button type="button" class="btn btn-secondary btn-sm" id="${retryId}">Try again</button></div>` : ""}
+    </div>
+  `;
 }
 
 function skeletonCards(count = 3) {
@@ -330,22 +372,22 @@ function updateBrowserNotifUi() {
 
   const enabled = localStorage.getItem(BROWSER_NOTIF_KEY) === "1" && Notification.permission === "granted";
   if (Notification.permission === "denied") {
-    statusEl.textContent = "Blocked by browser settings. Allow notifications in site permissions to enable.";
+    statusEl.textContent = "Blocked by browser settings. In-app notifications continue to work.";
     btn.disabled = true;
     btn.textContent = "Blocked";
     return;
   }
   btn.disabled = false;
   if (enabled) {
-    statusEl.textContent = "Enabled — you will get browser alerts when new updates arrive.";
+    statusEl.textContent = "Enabled — browser alerts will accompany in-app updates.";
     btn.textContent = "Disable";
   } else {
-    statusEl.textContent = "Show browser notifications when the app detects new updates.";
+    statusEl.textContent = "Requires permission; in-app notifications always work independently.";
     btn.textContent = "Enable";
   }
 }
 
-function maybeSendBrowserAlert(unreadCount, summary) {
+function maybeSendBrowserAlert(unreadCount, recentNotif = null) {
   if (typeof unreadCount !== "number") return;
   const previous = lastKnownUnreadCount;
   lastKnownUnreadCount = unreadCount;
@@ -353,41 +395,47 @@ function maybeSendBrowserAlert(unreadCount, summary) {
   if (localStorage.getItem(BROWSER_NOTIF_KEY) !== "1") return;
   if (!("Notification" in window) || Notification.permission !== "granted") return;
 
-  const latest = summary?.recentActivity?.[0];
   try {
-    new Notification(latest?.title || "New TraceBack Update", {
-      body: latest?.message || `You have ${unreadCount} unread notifications.`,
+    new Notification(recentNotif?.title || "New TraceBack Update", {
+      body: recentNotif?.message || `You have ${unreadCount} unread notifications.`,
       icon: "./icons/icon-192.png"
     });
   } catch {
-    // Ignore browser notification errors in restricted contexts
+    // Ignore restricted contexts
   }
 }
 
 async function renderAvatarElements(initial, avatarImageId) {
-  const slots = ["#user-avatar", "#top-avatar", "#profile-avatar"].map(s => $(s));
+  const slots = ["#top-avatar", "#profile-avatar"].map(s => $(s));
   slots.forEach(el => { if (el) el.textContent = initial; });
   if (!avatarImageId) return;
   const url = await imageUrl(avatarImageId);
   if (!url) return;
   objectUrls.push(url);
   slots.forEach(el => {
-    if (el) el.innerHTML = `<img src="${url}" alt="Avatar">`;
+    if (el) el.innerHTML = `<img src="${url}" alt="Profile picture">`;
   });
+}
+
+function greetingForHour() {
+  const h = new Date().getHours();
+  if (h < 12) return "Good morning";
+  if (h < 17) return "Good afternoon";
+  return "Good evening";
 }
 
 function syncUserHeader() {
   const user = currentUser() || {};
   const name = user.name || "Student";
   const initial = name.trim().charAt(0).toUpperCase() || "U";
-  $("#welcome-name").textContent = name.split(" ")[0];
-  $("#sidebar-name").textContent = name;
-  $("#sidebar-email").textContent = user.email || "";
+  const heading = $("#welcome-heading");
+  if (heading) {
+    heading.innerHTML = `${greetingForHour()}, <span id="welcome-name">${escapeHtml(name.split(" ")[0])}</span>.`;
+  }
   $("#menu-user-name").textContent = name;
   $("#menu-user-email").textContent = user.email || "";
   $("#profile-name").textContent = name;
   $("#profile-email").textContent = user.email || "";
-  $("#settings-account-email").textContent = user.email || "—";
   renderAvatarElements(initial, user.avatarImageId);
 }
 
@@ -398,29 +446,74 @@ function closeTopDropdowns() {
   $("#profile-menu-btn")?.setAttribute("aria-expanded", "false");
 }
 
-function showApp() {
-  $("#auth-view").classList.add("hidden");
-  $("#app-view").classList.remove("hidden");
-  requestTab = "sent";
-  lastKnownUnreadCount = null;
-  $$("[data-request-tab]").forEach(x => x.classList.toggle("active", x.dataset.requestTab === "sent"));
-  syncUserHeader();
-  navigate("dashboard");
+function switchAuthTab(mode = "login") {
+  const registerMode = mode === "register";
+  $$(".auth-tab").forEach(x => x.classList.toggle("active", x.dataset.authTab === (registerMode ? "register" : "login")));
+  $("#login-form").classList.toggle("hidden", registerMode);
+  $("#register-form").classList.toggle("hidden", !registerMode);
+  showInlineError("#login-error", "");
+  showInlineError("#register-error", "");
 }
 
-function showAuth() {
+function showAuth(mode = "login", intent = null) {
   closeTopDropdowns();
   stopQrScanner();
   stopQrCountdown();
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  postAuthDestination = intent;
   $("#app-view").classList.add("hidden");
   $("#auth-view").classList.remove("hidden");
+  switchAuthTab(mode);
   lostItems = [];
   foundItems = [];
   matchesList = [];
   requestsCache = [];
+  notificationsCache = [];
   authorizedFoundItemIds = new Set();
   lastKnownUnreadCount = null;
   initGoogleSignIn();
+}
+
+function showApp() {
+  $("#auth-view").classList.add("hidden");
+  $("#app-view").classList.remove("hidden");
+  requestTab = "sent";
+  activityTab = "matches";
+  browseTab = "all";
+  notifFilter = "all";
+  lastKnownUnreadCount = null;
+  $$("[data-request-tab]").forEach(x => x.classList.toggle("active", x.dataset.requestTab === "sent"));
+  $$("[data-activity-tab]").forEach(x => x.classList.toggle("active", x.dataset.activityTab === "matches"));
+  $$("[data-browse-tab]").forEach(x => x.classList.toggle("active", x.dataset.browseTab === "all"));
+  syncUserHeader();
+  renderCategoryCards("#home-categories-grid");
+
+  if (!pollTimer) {
+    pollTimer = setInterval(() => {
+      if (getToken() && !document.hidden) refreshUnreadBadge();
+    }, 60000);
+  }
+
+  if (postAuthDestination?.kind === "report") {
+    const type = postAuthDestination.type || "lost";
+    postAuthDestination = null;
+    switchReportKind(type);
+    navigate("report");
+    return;
+  }
+  if (postAuthDestination?.kind === "search") {
+    const q = postAuthDestination.q || "";
+    const cat = postAuthDestination.cat || "";
+    postAuthDestination = null;
+    $("#lost-search").value = q;
+    $("#found-search").value = q;
+    $("#lost-category").value = cat;
+    $("#found-category").value = cat;
+    navigate("browse");
+    return;
+  }
+  postAuthDestination = null;
+  navigate("dashboard");
 }
 
 function navigate(page) {
@@ -428,144 +521,69 @@ function navigate(page) {
   stopQrScanner();
   $$(".page").forEach(p => p.classList.toggle("active", p.id === `page-${page}`));
   $$(".nav-link, .bottom-nav-link").forEach(b => b.classList.toggle("active", b.dataset.page === page));
-  $("#page-heading").textContent = ({
-    dashboard: "Overview",
-    lost: "Lost items",
-    found: "Found items",
-    matches: "Matches",
-    requests: "My requests",
-    profile: "My Profile",
-    settings: "Settings"
-  })[page] || "TraceBack";
-  $("#sidebar").classList.remove("open");
+  window.scrollTo({ top: 0, behavior: "auto" });
+
+  refreshUnreadBadge();
   if (page === "dashboard") refreshDashboard();
-  if (page === "lost") loadLost();
-  if (page === "found") loadFound();
-  if (page === "matches") loadMatches();
-  if (page === "requests") loadRequests();
+  if (page === "browse") loadBrowse(true);
+  if (page === "report") switchReportKind(reportKind);
+  if (page === "activity") loadActivitySection();
+  if (page === "notifications") loadNotificationCentre();
   if (page === "profile") loadProfile();
-  if (page === "settings") loadSettings();
 }
 
-async function hydrateImageInto(el, imageId) {
-  if (!el || !imageId) return;
-  const url = await imageUrl(imageId);
-  if (url) {
-    objectUrls.push(url);
-    el.innerHTML = `<img src="${url}" alt="Item photo">`;
-  }
+function switchBrowseTab(tab = "all") {
+  browseTab = tab;
+  $$("[data-browse-tab]").forEach(b => b.classList.toggle("active", b.dataset.browseTab === tab));
+  const showLost = tab === "all" || tab === "lost";
+  const showFound = tab === "all" || tab === "found";
+  $("#lost-browse-panel").classList.toggle("hidden", !showLost);
+  $("#found-browse-panel").classList.toggle("hidden", !showFound);
 }
 
-function isImageAuthorizedForCard(item, kind) {
-  const uid = currentUser()?.userId;
-  if (!item?.imageId || !uid) return false;
-  if (item.userId === uid) return true;
-  if (kind === "found" && authorizedFoundItemIds.has(item.id)) return true;
-  return false;
+function switchReportKind(kind = "lost") {
+  reportKind = kind;
+  $$("[data-report-kind]").forEach(b => b.classList.toggle("active", b.dataset.reportKind === kind));
+  $("#lost-form").classList.toggle("hidden", kind !== "lost");
+  $("#found-form").classList.toggle("hidden", kind !== "found");
 }
 
-function renderWelcomeBackBanner(summary) {
-  const banner = $("#welcome-back-banner");
-  if (!banner) return;
-  const unread = summary?.unreadNotifications ?? 0;
-  if (unread <= 0 || sessionStorage.getItem("traceback_welcome_seen") === "1") {
-    banner.classList.add("hidden");
-    return;
-  }
-
-  const mCount = summary?.unreadMatchNotifications ?? 0;
-  const rCount = summary?.unreadRequestNotifications ?? 0;
-  const parts = [];
-  if (mCount > 0) parts.push(`${mCount} match alert${mCount === 1 ? "" : "s"}`);
-  if (rCount > 0) parts.push(`${rCount} claim update${rCount === 1 ? "" : "s"}`);
-
-  $("#welcome-banner-title").textContent = `Welcome back! You have ${unread} unread notification${unread === 1 ? "" : "s"}`;
-  $("#welcome-banner-text").textContent = parts.length
-    ? `Including ${parts.join(" and ")}.`
-    : "Check your notification bell to review recent activity.";
-  banner.classList.remove("hidden");
+function switchActivityTab(tab = "matches") {
+  activityTab = tab;
+  $$("[data-activity-tab]").forEach(b => b.classList.toggle("active", b.dataset.activityTab === tab));
+  $("#activity-matches-panel").classList.toggle("hidden", tab !== "matches");
+  $("#activity-claims-panel").classList.toggle("hidden", tab !== "claims");
+  $("#activity-stats-panel").classList.toggle("hidden", tab !== "stats");
+  loadActivitySection();
 }
 
-function renderOnboarding(summary) {
-  const card = $("#onboarding-card");
-  const uid = currentUser()?.userId;
-  if (!card || !uid) return;
-  const dismissed = localStorage.getItem(`traceback_onboarding_dismissed_${uid}`) === "1";
-  const experienced = (summary?.pointsEarned ?? 0) > 0 || (summary?.recentActivity?.length ?? 0) > 0;
-  card.classList.toggle("hidden", dismissed || experienced);
+function loadActivitySection() {
+  if (activityTab === "matches") loadMatches();
+  if (activityTab === "claims") loadRequests();
+  if (activityTab === "stats") loadActivityStats();
 }
 
-async function refreshDashboard() {
-  const activityEl = $("#recent-activity");
-  if (!activityEl.children.length || activityEl.textContent.includes("Loading")) {
-    activityEl.innerHTML = skeletonRows(3);
-  }
+async function refreshUnreadBadge() {
+  if (!getToken()) return;
   try {
-    const [summary, matches, sent, profile] = await Promise.all([
-      api("/api/dashboard/summary"),
-      api("/api/matches"),
-      api("/api/requests/sent"),
-      api("/api/users/me")
-    ]);
-    matchesList = matches || [];
-    authorizedFoundItemIds = new Set([
-      ...matchesList.map(m => m.foundItemId),
-      ...(sent || []).filter(r => r.status === "ACCEPTED" || r.status === "COMPLETED").map(r => r.foundItemId)
-    ]);
-
-    updateStoredUser(profile);
-    syncUserHeader();
-
-    $("#stat-lost").textContent = summary?.activeLostReports ?? 0;
-    $("#stat-found").textContent = summary?.activeFoundReports ?? 0;
-    $("#stat-matches").textContent = summary?.potentialMatches ?? 0;
-    $("#stat-pending").textContent = summary?.pendingRequests ?? 0;
-    $("#stat-points").textContent = summary?.pointsEarned ?? 0;
-
-    updateBadges(summary?.unreadNotifications ?? 0, matchesList.length);
-    renderWelcomeBackBanner(summary);
-    renderOnboarding(summary);
-    maybeSendBrowserAlert(summary?.unreadNotifications ?? 0, summary);
-    renderRecentActivity(summary?.recentActivity || []);
-  } catch (e) {
-    if (!getToken()) {
-      showAuth();
-      return;
-    }
-    toast(e.message, true);
-    activityEl.innerHTML = '<div class="empty-state">Could not load dashboard summary. Check your connection and try again.</div>';
+    const res = await api("/api/notifications/unread/count");
+    const count = res?.unreadCount ?? 0;
+    updateBadges(count, undefined);
+    maybeSendBrowserAlert(count);
+  } catch {
+    // Silent badge refresh failure
   }
-}
-
-function renderRecentActivity(activities) {
-  const root = $("#recent-activity");
-  if (!activities.length) {
-    root.innerHTML = '<div class="empty-state">No recent activity yet. Report a lost or found item to get started.</div>';
-    return;
-  }
-  root.innerHTML = activities.map(n => `
-    <article class="list-card clickable ${n.read ? "" : "notif-unread"}"
-      data-notif-id="${n.id}"
-      data-type="${escapeHtml(n.type || "")}"
-      data-request-id="${escapeHtml(n.relatedRequestId || "")}"
-      data-lost-id="${escapeHtml(n.relatedLostReportId || "")}"
-      data-read="${n.read ? "1" : "0"}">
-      <div>
-        <h3>${escapeHtml(n.title)}</h3>
-        <p>${escapeHtml(n.message)}</p>
-        <small class="muted">${dateTimeLabel(n.createdAt)}</small>
-      </div>
-      <div class="list-actions">
-        <span class="pill ${n.read ? "gray" : "green"}">${n.read ? "Viewed" : "New"}</span>
-      </div>
-    </article>
-  `).join("");
 }
 
 function updateBadges(unreadCount, matchesCount) {
   if (typeof unreadCount === "number") {
     $("#notification-badge").textContent = unreadCount;
     $("#notification-badge").classList.toggle("hidden", unreadCount <= 0);
+    const mobileNotif = $("#mobile-notif-badge");
+    if (mobileNotif) {
+      mobileNotif.textContent = unreadCount;
+      mobileNotif.classList.toggle("hidden", unreadCount <= 0);
+    }
   }
   if (typeof matchesCount === "number") {
     $("#matches-badge").textContent = matchesCount;
@@ -578,11 +596,219 @@ function updateBadges(unreadCount, matchesCount) {
   }
 }
 
-function statusPillClass(status) {
-  if (status === "AVAILABLE" || status === "OPEN" || status === "COMPLETED" || status === "ACCEPTED") return "green";
-  if (status === "CLAIMED" || status === "MATCHED" || status === "PENDING") return "amber";
-  if (status === "REJECTED") return "red";
-  return "gray";
+async function hydrateImageInto(el, imageId) {
+  if (!el || !imageId) return;
+  const url = await imageUrl(imageId);
+  if (url) {
+    objectUrls.push(url);
+    el.innerHTML = `<img src="${url}" alt="Item photograph" loading="lazy">`;
+  }
+}
+
+function isImageAuthorizedForCard(item, kind) {
+  const uid = currentUser()?.userId;
+  if (!item?.imageId || !uid) return false;
+  if (item.userId === uid) return true;
+  if (kind === "found" && authorizedFoundItemIds.has(item.id)) return true;
+  return false;
+}
+
+function updateOnboardingAndProfilePrompts(profile) {
+  const uid = profile?.userId || currentUser()?.userId || "anon";
+  const onboardKey = `traceback_onboarding_dismissed_${uid}`;
+  const onboardCard = $("#onboarding-card");
+  if (onboardCard) {
+    onboardCard.classList.toggle("hidden", localStorage.getItem(onboardKey) === "1");
+  }
+
+  const profileBanner = $("#complete-profile-banner");
+  if (profileBanner) {
+    const needsPhone = profile?.hasPassword === false && !profile?.phoneNumber && sessionStorage.getItem("traceback_phone_prompt_dismissed") !== "1";
+    profileBanner.classList.toggle("hidden", !needsPhone);
+  }
+}
+
+function renderWelcomeBackBanner(summary) {
+  const banner = $("#welcome-back-banner");
+  if (!banner) return;
+  const unread = summary?.unreadNotifications ?? 0;
+  if (unread <= 0 || sessionStorage.getItem("traceback_welcome_seen") === "1") {
+    banner.classList.add("hidden");
+    return;
+  }
+  const mCount = summary?.unreadMatchNotifications ?? 0;
+  const rCount = summary?.unreadRequestNotifications ?? 0;
+  const parts = [];
+  if (mCount > 0) parts.push(`${mCount} match alert${mCount === 1 ? "" : "s"}`);
+  if (rCount > 0) parts.push(`${rCount} claim update${rCount === 1 ? "" : "s"}`);
+  $("#welcome-banner-title").textContent = `You have ${unread} unread notification${unread === 1 ? "" : "s"}`;
+  $("#welcome-banner-text").textContent = parts.length
+    ? `Includes ${parts.join(" and ")}. Open the Notification Centre to take action.`
+    : "Open the Notification Centre to check recent campus updates.";
+  banner.classList.remove("hidden");
+}
+
+function renderHomeRecommendedMatches(matches) {
+  const section = $("#home-matches-section");
+  const root = $("#home-matches-grid");
+  if (!section || !root) return;
+  if (!matches?.length) {
+    section.classList.add("hidden");
+    root.innerHTML = "";
+    return;
+  }
+  section.classList.remove("hidden");
+  const top = matches.slice(0, 3);
+  root.innerHTML = top.map(m => {
+    const conf = confidenceMeta(m.confidenceLevel || (m.matchScore >= 82 ? "HIGH" : m.matchScore >= 68 ? "MEDIUM" : "LOW"));
+    return `
+      <article class="item-card" data-match-key="${m.lostReportId}:${m.foundItemId}">
+        <div class="item-photo" data-image-id="${m.imageId || ""}">
+          <div class="photo-placeholder">${categoryIconSvg(m.category)}<span>Loading photo…</span></div>
+        </div>
+        <div class="item-body">
+          <div class="item-meta">
+            <span class="badge badge-neutral">${categoryLabel(m.category)}</span>
+            <span class="badge ${conf.cls}">${m.matchScore}% · ${conf.text}</span>
+          </div>
+          <h3>${escapeHtml(m.title)}</h3>
+          <div class="match-reason">${escapeHtml(m.matchExplanation || "Potential match suggestion")}</div>
+          <div class="item-foot"><span>${label(m.location)}</span><span>${dateLabel(m.foundDate)}</span></div>
+          <small class="muted" style="margin-top:6px">Suggestion for ${escapeHtml(m.lostComplaintNumber || "")} · Requires verification</small>
+          <div class="item-actions">
+            <button type="button" class="btn btn-secondary match-detail-btn" data-lost="${m.lostReportId}" data-found="${m.foundItemId}">View details</button>
+            ${m.alreadyRequested
+              ? '<span class="badge badge-neutral" style="align-self:center">Claim sent</span>'
+              : `<button type="button" class="btn btn-primary match-claim-btn" data-lost="${m.lostReportId}" data-found="${m.foundItemId}">Claim</button>`}
+          </div>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  for (const el of $$("[data-image-id]", root)) {
+    const id = el.dataset.imageId;
+    if (id) hydrateImageInto(el, id);
+  }
+}
+
+function renderHomePendingRequests(sent = [], received = []) {
+  const section = $("#home-pending-requests-section");
+  const root = $("#home-pending-requests-list");
+  if (!section || !root) return;
+
+  const active = [
+    ...(received || []).filter(r => r.status === "PENDING" || r.status === "ACCEPTED").map(r => ({ ...r, _isReceived: true })),
+    ...(sent || []).filter(r => r.status === "PENDING" || r.status === "ACCEPTED").map(r => ({ ...r, _isReceived: false }))
+  ]
+    .sort((a, b) => new Date(b.updatedAt || b.createdAt || 0).getTime() - new Date(a.updatedAt || a.createdAt || 0).getTime())
+    .slice(0, 3);
+
+  if (!active.length) {
+    section.classList.add("hidden");
+    root.innerHTML = "";
+    return;
+  }
+
+  section.classList.remove("hidden");
+  root.innerHTML = active.map(r => {
+    const next = describeNextAction(r, r._isReceived);
+    return `
+      <article class="list-card clickable home-pending-card" data-request-id="${r.id}" data-is-received="${r._isReceived ? "1" : "0"}">
+        <div style="min-width:0;flex:1">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+            <span class="badge ${statusBadgeClass(r.status)}">${label(r.status)}</span>
+            <small class="muted">${r._isReceived ? "Received claim" : "Sent claim"}</small>
+          </div>
+          <h3>${escapeHtml(r.foundItemTitle || r.foundNumber || "Claim request")}</h3>
+          <p class="muted" style="margin:4px 0 0;font-size:13px"><strong>${escapeHtml(next.title)}:</strong> ${escapeHtml(next.text)}</p>
+        </div>
+        <div class="list-actions">
+          <button type="button" class="btn btn-secondary btn-sm home-request-open-btn" data-id="${r.id}" data-is-received="${r._isReceived ? "1" : "0"}">Open</button>
+        </div>
+      </article>
+    `;
+  }).join("");
+}
+
+async function refreshDashboard() {
+  try {
+    const [summary, matches, sent, received, profile] = await Promise.all([
+      api("/api/dashboard/summary"),
+      api("/api/matches"),
+      api("/api/requests/sent"),
+      api("/api/requests/received"),
+      api("/api/users/me")
+    ]);
+    matchesList = matches || [];
+    authorizedFoundItemIds = new Set([
+      ...matchesList.map(m => m.foundItemId),
+      ...(sent || []).filter(r => r.status === "ACCEPTED" || r.status === "COMPLETED").map(r => r.foundItemId)
+    ]);
+
+    updateStoredUser(profile);
+    syncUserHeader();
+    updateOnboardingAndProfilePrompts(profile);
+    updateBadges(summary?.unreadNotifications ?? 0, matchesList.length);
+    renderWelcomeBackBanner(summary);
+    renderHomeRecommendedMatches(matchesList);
+    renderHomePendingRequests(sent, received);
+    maybeSendBrowserAlert(summary?.unreadNotifications ?? 0, summary?.recentActivity?.[0] || null);
+  } catch (e) {
+    if (!getToken()) {
+      showAuth();
+      return;
+    }
+    toast(e.message, true);
+  }
+}
+
+async function loadActivityStats() {
+  $("#recent-activity").innerHTML = skeletonRows(3);
+  try {
+    const summary = await api("/api/dashboard/summary");
+    $("#stat-lost").textContent = summary?.activeLostReports ?? 0;
+    $("#stat-found").textContent = summary?.activeFoundReports ?? 0;
+    $("#stat-matches").textContent = summary?.potentialMatches ?? 0;
+    $("#stat-pending").textContent = summary?.pendingRequests ?? 0;
+    $("#stat-points").textContent = summary?.pointsEarned ?? 0;
+    renderRecentActivity(summary?.recentActivity || []);
+  } catch (e) {
+    toast(e.message, true);
+    $("#recent-activity").innerHTML = emptyStateHtml("Unable to load activity log");
+  }
+}
+
+function renderRecentActivity(activities) {
+  const root = $("#recent-activity");
+  if (!activities.length) {
+    root.innerHTML = emptyStateHtml("No recent activity yet", "Match alerts, claims, and returns will appear here.");
+    return;
+  }
+  root.innerHTML = activities.map(n => `
+    <article class="list-card clickable ${n.read ? "" : "notif-unread"}"
+      data-notif-id="${n.id}"
+      data-type="${escapeHtml(n.type || "")}"
+      data-request-id="${escapeHtml(n.relatedRequestId || "")}"
+      data-lost-id="${escapeHtml(n.relatedLostReportId || "")}"
+      data-read="${n.read ? "1" : "0"}">
+      <div>
+        <h3>${escapeHtml(n.title)}</h3>
+        <p class="muted" style="margin:4px 0 4px">${escapeHtml(n.message)}</p>
+        <small class="muted">${dateTimeLabel(n.createdAt)}</small>
+      </div>
+      <div class="list-actions">
+        <span class="badge ${n.read ? "badge-neutral" : "badge-success"}">${n.read ? "Viewed" : "New"}</span>
+      </div>
+    </article>
+  `).join("");
+}
+
+function statusBadgeClass(status) {
+  if (status === "AVAILABLE" || status === "OPEN" || status === "COMPLETED" || status === "ACCEPTED") return "badge-success";
+  if (status === "CLAIMED" || status === "MATCHED" || status === "PENDING") return "badge-warning";
+  if (status === "REJECTED") return "badge-danger";
+  return "badge-neutral";
 }
 
 function cardMarkup(item, kind, withAction = true) {
@@ -591,99 +817,151 @@ function cardMarkup(item, kind, withAction = true) {
   const uid = currentUser()?.userId;
   const isOwner = item.userId === uid;
   const canViewAuthImg = isImageAuthorizedForCard(item, kind);
+  const kindBadgeCls = kind === "lost" ? "badge-danger" : "badge-primary";
 
   let actionButtons = "";
   if (withAction) {
-    const detailsBtn = `<button class="btn btn-secondary item-detail-btn" data-kind="${kind}" data-id="${item.id}">Details</button>`;
+    const detailsBtn = `<button type="button" class="btn btn-secondary btn-sm item-detail-btn" data-kind="${kind}" data-id="${item.id}">View details</button>`;
     if (kind === "found" && !isOwner && status === "AVAILABLE") {
-      actionButtons = `${detailsBtn}<button class="btn btn-primary claim-btn" data-id="${item.id}">Claim item</button>`;
+      actionButtons = `${detailsBtn}<button type="button" class="btn btn-primary btn-sm claim-btn" data-id="${item.id}">Claim item</button>`;
     } else if (kind === "lost" && isOwner && status === "OPEN") {
-      actionButtons = `${detailsBtn}<button class="btn btn-primary matches-btn" data-id="${item.id}">View matches</button>`;
+      actionButtons = `${detailsBtn}<button type="button" class="btn btn-soft btn-sm matches-btn" data-id="${item.id}">View matches</button>`;
     } else {
       actionButtons = detailsBtn;
     }
   }
 
   return `<article class="item-card" data-item-id="${item.id || ""}">
-    <div class="item-photo" data-image-id="${canViewAuthImg ? (item.imageId || "") : ""}">◇</div>
-    <div class="item-body"><div class="item-meta"><span class="pill">${categoryLabel(item.category)}</span><span class="pill ${statusPillClass(status)}">${label(status)}</span></div>
-    <h3>${escapeHtml(item.title)}</h3>
-    <p>${escapeHtml(item.description || "No description provided.")}</p>
-    ${item.brand ? `<small class="muted" style="display:block;margin-bottom:6px">Brand: ${escapeHtml(item.brand)}</small>` : ""}
-    <div class="item-foot"><span>${label(item.location)}</span><span>${dateLabel(kind === "lost" ? item.lostDate : item.foundDate)}</span></div>
-    ${withAction ? `<div class="item-actions">${actionButtons}</div>` : ""}
-    <small class="muted">${escapeHtml(number || "")}</small></div></article>`;
+    <div class="item-photo" data-image-id="${canViewAuthImg ? (item.imageId || "") : ""}">
+      <div class="photo-placeholder">
+        ${categoryIconSvg(item.category)}
+        <span>${canViewAuthImg ? "Loading photo…" : (kind === "found" ? "Photo protected until matched" : categoryLabel(item.category))}</span>
+      </div>
+    </div>
+    <div class="item-body">
+      <div class="item-meta">
+        <span class="badge ${kindBadgeCls}">${kind === "lost" ? "Lost" : "Found"}</span>
+        <span class="badge badge-neutral">${categoryLabel(item.category)}</span>
+        <span class="badge ${statusBadgeClass(status)}">${label(status)}</span>
+      </div>
+      <h3>${escapeHtml(item.title)}</h3>
+      <p>${escapeHtml(item.description || "No description provided.")}</p>
+      ${item.brand ? `<small class="muted" style="display:block;margin-bottom:8px">Brand: ${escapeHtml(item.brand)}</small>` : ""}
+      <div class="item-foot">
+        <span>${label(item.location)}</span>
+        <span>${dateLabel(kind === "lost" ? item.lostDate : item.foundDate)}</span>
+      </div>
+      ${withAction ? `<div class="item-actions">${actionButtons}</div>` : ""}
+      <small class="mono muted" style="margin-top:8px;font-size:11px">${escapeHtml(number || "")}</small>
+    </div>
+  </article>`;
 }
 
 async function renderItems(selector, items, actions = true) {
   const root = $(selector);
+  if (!root) return;
   if (!items?.length) {
-    root.innerHTML = '<div class="empty-state">No matching items found. Try adjusting your search or filters.</div>';
+    root.innerHTML = emptyStateHtml("No matching items found", "Try clearing filters or searching with different words.");
     return;
   }
   root.innerHTML = items.map(x => cardMarkup(x, x._kind || (x.complaintNumber ? "lost" : "found"), actions)).join("");
   for (const el of $$("[data-image-id]", root)) {
     const id = el.dataset.imageId;
-    if (id) await hydrateImageInto(el, id);
+    if (id) hydrateImageInto(el, id);
   }
 }
 
-async function loadLost() {
-  $("#lost-list").innerHTML = skeletonCards(3);
-  try {
-    lostItems = await api("/api/lost-reports");
-    filterItems("lost");
-  } catch (e) {
-    toast(e.message, true);
-    $("#lost-list").innerHTML = '<div class="empty-state">Unable to load lost reports.</div>';
+function renderPaginatedBrowseList(kind) {
+  const list = kind === "lost" ? lostItems : foundItems;
+  const total = list.length;
+  const limit = browseLimits[kind] || PAGE_SIZE;
+  const visible = list.slice(0, limit).map(x => ({ ...x, _kind: kind }));
+
+  const countEl = $(`#${kind}-count-label`);
+  if (countEl) {
+    countEl.textContent = total ? `Showing ${visible.length} of ${total}` : "0 items";
   }
+
+  const pagEl = $(`#${kind}-pagination`);
+  if (pagEl) {
+    if (total > visible.length) {
+      pagEl.classList.remove("hidden");
+      pagEl.innerHTML = `
+        <span class="muted" style="font-size:13px">Showing ${visible.length} of ${total} ${kind === "lost" ? "lost reports" : "found items"}</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="${kind}-load-more-btn">Show more (${Math.min(PAGE_SIZE, total - visible.length)} more)</button>
+      `;
+    } else {
+      pagEl.classList.add("hidden");
+      pagEl.innerHTML = "";
+    }
+  }
+
+  return renderItems(`#${kind}-list`, visible);
 }
 
-async function loadFound() {
-  $("#found-list").innerHTML = skeletonCards(3);
-  try {
-    const [found, matches] = await Promise.all([api("/api/found-items"), api("/api/matches")]);
-    foundItems = found || [];
-    matchesList = matches || [];
-    matchesList.forEach(m => authorizedFoundItemIds.add(m.foundItemId));
-    filterItems("found");
-  } catch (e) {
-    toast(e.message, true);
-    $("#found-list").innerHTML = '<div class="empty-state">Unable to load found items.</div>';
-  }
+async function loadBrowse(resetLimits = false) {
+  if (resetLimits) browseLimits = { lost: PAGE_SIZE, found: PAGE_SIZE };
+  await Promise.all([loadLost(resetLimits), loadFound(resetLimits)]);
 }
 
-function filterItems(kind) {
-  const data = kind === "lost" ? lostItems : foundItems;
-  const term = ($(`#${kind}-search`)?.value || "").trim().toLowerCase();
-  const cat = $(`#${kind}-category`)?.value || "";
-  const loc = $(`#${kind}-location-filter`)?.value || "";
+function buildServerQueryParams(kind) {
+  const params = new URLSearchParams();
+  const q = ($(`#${kind}-search`)?.value || "").trim();
+  const category = $(`#${kind}-category`)?.value || "";
+  const location = $(`#${kind}-location-filter`)?.value || "";
   const status = $(`#${kind}-status-filter`)?.value || "";
   const fromDate = $(`#${kind}-date-from`)?.value || "";
   const toDate = $(`#${kind}-date-to`)?.value || "";
   const sort = $(`#${kind}-sort`)?.value || "newest";
+  if (q) params.set("q", q);
+  if (category) params.set("category", category);
+  if (location) params.set("location", location);
+  if (status) params.set("status", status);
+  if (fromDate) params.set("fromDate", fromDate);
+  if (toDate) params.set("toDate", toDate);
+  if (sort) params.set("sort", sort);
+  const qs = params.toString();
+  return qs ? `?${qs}` : "";
+}
 
-  const filtered = data.filter(x => {
-    if (cat && x.category !== cat) return false;
-    if (loc && x.location !== loc) return false;
-    if (status && x.status !== status) return false;
-    const rawDate = (kind === "lost" ? x.lostDate : x.foundDate) || "";
-    const dayStr = rawDate ? rawDate.slice(0, 10) : "";
-    if (fromDate && (!dayStr || dayStr < fromDate)) return false;
-    if (toDate && (!dayStr || dayStr > toDate)) return false;
-    if (!term) return true;
-    const haystack = `${x.title || ""} ${x.description || ""} ${x.brand || ""} ${x.distinguishingFeatures || ""} ${x.location || ""} ${label(x.location || "")} ${x.category || ""} ${categoryLabel(x.category)} ${x.complaintNumber || x.foundNumber || ""}`.toLowerCase();
-    return haystack.includes(term);
-  });
+async function loadLost(resetLimit = false) {
+  if (resetLimit) browseLimits.lost = PAGE_SIZE;
+  $("#lost-list").innerHTML = skeletonCards(3);
+  $("#lost-pagination")?.classList.add("hidden");
+  try {
+    lostItems = (await api(`/api/lost-reports${buildServerQueryParams("lost")}`)) || [];
+    await renderPaginatedBrowseList("lost");
+  } catch (e) {
+    toast(e.message, true);
+    $("#lost-list").innerHTML = emptyStateHtml("Unable to load lost reports", "Please check your connection and try again.", "retry-lost-btn");
+  }
+}
 
-  filtered.sort((a, b) => {
-    if (sort === "title") return (a.title || "").localeCompare(b.title || "");
-    const da = new Date((kind === "lost" ? a.lostDate : a.foundDate) || a.createdAt || 0).getTime();
-    const db = new Date((kind === "lost" ? b.lostDate : b.foundDate) || b.createdAt || 0).getTime();
-    return sort === "oldest" ? da - db : db - da;
-  });
+async function loadFound(resetLimit = false) {
+  if (resetLimit) browseLimits.found = PAGE_SIZE;
+  $("#found-list").innerHTML = skeletonCards(3);
+  $("#found-pagination")?.classList.add("hidden");
+  try {
+    const [found, matches] = await Promise.all([
+      api(`/api/found-items${buildServerQueryParams("found")}`),
+      api("/api/matches")
+    ]);
+    foundItems = found || [];
+    matchesList = matches || [];
+    matchesList.forEach(m => authorizedFoundItemIds.add(m.foundItemId));
+    await renderPaginatedBrowseList("found");
+  } catch (e) {
+    toast(e.message, true);
+    $("#found-list").innerHTML = emptyStateHtml("Unable to load found items", "Please check your connection and try again.", "retry-found-btn");
+  }
+}
 
-  renderItems(`#${kind}-list`, filtered.map(x => ({ ...x, _kind: kind })));
+function debounce(fn, delay = 260) {
+  let timer;
+  return (...args) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn(...args), delay);
+  };
 }
 
 function updateImagePreview(kind, input) {
@@ -716,7 +994,7 @@ function updateImagePreview(kind, input) {
       <strong>${escapeHtml(file.name)}</strong>
       <small class="muted">${sizeKb} KB · Ready to upload</small>
     </div>
-    <button type="button" class="btn btn-secondary clear-preview-btn" data-kind="${kind}" style="padding:7px 10px;font-size:11px">Remove</button>
+    <button type="button" class="btn btn-secondary clear-preview-btn" data-kind="${kind}" style="min-height:36px;padding:6px 10px;font-size:12px">Remove</button>
   `;
 }
 
@@ -731,6 +1009,16 @@ async function submitItem(kind, form) {
   const btn = form.querySelector("button[type=submit]");
   if (btn?.disabled) return;
   const fd = new FormData(form);
+  const titleVal = (fd.get("title") || "").trim();
+  const descVal = (fd.get("description") || "").trim();
+  const catVal = fd.get("category");
+  const locVal = fd.get("location");
+  const dateVal = fd.get("date");
+
+  if (!titleVal || !catVal || !locVal || !dateVal || !descVal) {
+    toast("Please fill in all required item fields.", true);
+    return;
+  }
   const file = fd.get("image");
   if (kind === "found" && (!file || !file.size)) {
     toast("Please attach a photo of the found item.", true);
@@ -742,13 +1030,13 @@ async function submitItem(kind, form) {
   }
 
   const data = {
-    title: fd.get("title").trim(),
-    description: fd.get("description").trim(),
+    title: titleVal,
+    description: descVal,
     brand: (fd.get("brand") || "").trim() || null,
     distinguishingFeatures: (fd.get("distinguishingFeatures") || "").trim() || null,
-    category: fd.get("category"),
-    location: fd.get("location"),
-    [kind === "lost" ? "lostDate" : "foundDate"]: toLocalDateTime(fd.get("date"))
+    category: catVal,
+    location: locVal,
+    [kind === "lost" ? "lostDate" : "foundDate"]: toLocalDateTime(dateVal)
   };
   const endpoint = kind === "lost" ? "/api/lost-reports" : "/api/found-items";
   const key = kind === "lost" ? "report" : "item";
@@ -773,10 +1061,12 @@ async function submitItem(kind, form) {
     );
     toast(kind === "lost" ? "Lost report submitted and matches checked." : "Found item registered (+5 points) and matches checked.");
     form.reset();
+    $(`#${kind}-desc-counter`).textContent = "0 / 800";
     updateImagePreview(kind, $(`#${kind}-image-input`));
-    form.classList.add("hidden");
-    await (kind === "lost" ? loadLost() : loadFound());
-    await refreshDashboard();
+    navigate("browse");
+    switchBrowseTab(kind);
+    await loadBrowse();
+    await refreshUnreadBadge();
   } catch (e) {
     toast(e.message, true);
   } finally {
@@ -790,9 +1080,9 @@ async function submitItem(kind, form) {
 
 function confidenceMeta(level = "LOW") {
   switch ((level || "").toUpperCase()) {
-    case "HIGH": return { text: "High confidence", cls: "green" };
-    case "MEDIUM": return { text: "Medium confidence", cls: "blue" };
-    default: return { text: "Low confidence", cls: "amber" };
+    case "HIGH": return { text: "High confidence", cls: "badge-success" };
+    case "MEDIUM": return { text: "Medium confidence", cls: "badge-primary" };
+    default: return { text: "Low confidence", cls: "badge-warning" };
   }
 }
 
@@ -817,7 +1107,7 @@ async function loadMatches(preselectReportId = null) {
     filterMatches();
   } catch (e) {
     toast(e.message, true);
-    root.innerHTML = '<div class="empty-state">Unable to load matches right now.</div>';
+    root.innerHTML = emptyStateHtml("Unable to load matches right now");
   }
 }
 
@@ -835,7 +1125,7 @@ async function filterMatches() {
   });
 
   if (!filtered.length) {
-    root.innerHTML = '<div class="empty-state">No potential matches found yet. When a matching found item is registered, it will appear here.</div>';
+    root.innerHTML = emptyStateHtml("No potential matches found yet", "When a similar found item is reported, TraceBack will alert you automatically.");
     return;
   }
 
@@ -843,22 +1133,24 @@ async function filterMatches() {
     const conf = confidenceMeta(m.confidenceLevel || (m.matchScore >= 82 ? "HIGH" : m.matchScore >= 68 ? "MEDIUM" : "LOW"));
     return `
     <article class="item-card" data-match-key="${m.lostReportId}:${m.foundItemId}">
-      <div class="item-photo" data-image-id="${m.imageId || ""}">◇</div>
+      <div class="item-photo" data-image-id="${m.imageId || ""}">
+        <div class="photo-placeholder">${categoryIconSvg(m.category)}<span>Loading photo…</span></div>
+      </div>
       <div class="item-body">
         <div class="item-meta">
-          <span class="pill">${categoryLabel(m.category)}</span>
-          <span class="pill ${conf.cls}">${m.matchScore}% · ${conf.text}</span>
+          <span class="badge badge-neutral">${categoryLabel(m.category)}</span>
+          <span class="badge ${conf.cls}">${m.matchScore}% · ${conf.text}</span>
         </div>
         <h3>${escapeHtml(m.title)}</h3>
         <p>${escapeHtml(m.description || "No description provided.")}</p>
-        <div class="match-reason">${escapeHtml(m.matchExplanation || "Potential match")}</div>
+        <div class="match-reason">${escapeHtml(m.matchExplanation || "Potential match suggestion")}</div>
         <div class="item-foot"><span>${label(m.location)}</span><span>${dateLabel(m.foundDate)}</span></div>
-        <small class="muted">For ${escapeHtml(m.lostComplaintNumber || "")}: ${escapeHtml(m.lostReportTitle || "")}</small>
+        <small class="muted" style="margin-top:6px">For ${escapeHtml(m.lostComplaintNumber || "")}: ${escapeHtml(m.lostReportTitle || "")}</small>
         <div class="item-actions">
-          <button class="btn btn-secondary match-detail-btn" data-lost="${m.lostReportId}" data-found="${m.foundItemId}">View details</button>
+          <button type="button" class="btn btn-secondary btn-sm match-detail-btn" data-lost="${m.lostReportId}" data-found="${m.foundItemId}">View details</button>
           ${m.alreadyRequested
-            ? '<span class="pill gray" style="align-self:center">Claim sent</span>'
-            : `<button class="btn btn-primary match-claim-btn" data-lost="${m.lostReportId}" data-found="${m.foundItemId}">Claim item</button>`}
+            ? '<span class="badge badge-neutral" style="align-self:center">Claim sent</span>'
+            : `<button type="button" class="btn btn-primary btn-sm match-claim-btn" data-lost="${m.lostReportId}" data-found="${m.foundItemId}">Claim item</button>`}
         </div>
       </div>
     </article>`;
@@ -866,7 +1158,7 @@ async function filterMatches() {
 
   for (const el of $$("[data-image-id]", root)) {
     const id = el.dataset.imageId;
-    if (id) await hydrateImageInto(el, id);
+    if (id) hydrateImageInto(el, id);
   }
 }
 
@@ -882,16 +1174,20 @@ async function openItemDetailModal(item, kind, matchInfo = null) {
   const number = isFound ? item.foundNumber : item.complaintNumber;
   const dateVal = isFound ? item.foundDate : item.lostDate;
   const canDelete = !matchInfo && isOwner && ((isFound && item.status === "AVAILABLE") || (!isFound && item.status === "OPEN"));
+  const relatedMatches = !matchInfo
+    ? matchesList.filter(m => (isFound ? m.foundItemId === item.id : m.lostReportId === item.id))
+    : [];
 
   $("#item-detail-body").innerHTML = `
     <div id="detail-modal-photo-slot"></div>
     <div class="detail-grid">
-      <div class="detail-row"><strong>Reference</strong><span>${escapeHtml(number || item.id)}</span></div>
+      <div class="detail-row"><strong>Reference</strong><span class="mono">${escapeHtml(number || item.id)}</span></div>
       <div class="detail-row"><strong>Category</strong><span>${categoryLabel(item.category)}</span></div>
       ${item.brand ? `<div class="detail-row"><strong>Brand</strong><span>${escapeHtml(item.brand)}</span></div>` : ""}
       <div class="detail-row"><strong>Campus location</strong><span>${label(item.location)}</span></div>
       <div class="detail-row"><strong>${isFound ? "Date found" : "Date lost"}</strong><span>${dateLabel(dateVal)}</span></div>
       ${item.status ? `<div class="detail-row"><strong>Status</strong><span>${label(item.status)}</span></div>` : ""}
+      ${item.userName ? `<div class="detail-row"><strong>Posted by</strong><span>${escapeHtml(item.userName)} (contact protected)</span></div>` : ""}
       ${matchInfo ? `<div class="detail-row"><strong>Your lost report</strong><span>${escapeHtml(matchInfo.lostComplaintNumber || "")} — ${escapeHtml(matchInfo.lostReportTitle || "")}</span></div>` : ""}
     </div>
     <div class="summary-box" style="margin-top:12px">
@@ -900,25 +1196,29 @@ async function openItemDetailModal(item, kind, matchInfo = null) {
     </div>
     ${item.distinguishingFeatures ? `<div class="summary-box" style="margin-top:10px"><strong>Distinguishing features</strong><span>${escapeHtml(item.distinguishingFeatures)}</span></div>` : ""}
     ${matchInfo?.matchExplanation ? `<div class="match-reason"><strong>Match breakdown:</strong> ${escapeHtml(matchInfo.matchExplanation)}</div>` : ""}
-    ${matchInfo && !matchInfo.alreadyRequested ? `<button class="btn btn-primary btn-wide" id="detail-claim-now-btn" style="margin-top:12px">Claim this item</button>` : ""}
-    ${canDelete ? `<button class="btn btn-danger btn-wide" id="detail-delete-item-btn" style="margin-top:12px">Delete ${isFound ? "found item" : "lost report"}</button>` : ""}
+    ${relatedMatches.length ? `<div class="summary-box" style="margin-top:10px"><strong>Matching suggestions (${relatedMatches.length})</strong><span>${relatedMatches.map(m => `${escapeHtml(m.title)} (${m.matchScore}%)`).join(" · ")}</span></div>` : ""}
+    ${matchInfo && !matchInfo.alreadyRequested ? `<button type="button" class="btn btn-primary btn-wide" id="detail-claim-now-btn" style="margin-top:12px">Claim this item</button>` : ""}
+    ${!matchInfo && isFound && !isOwner && item.status === "AVAILABLE" ? `<button type="button" class="btn btn-primary btn-wide" id="detail-public-claim-btn" style="margin-top:12px">Claim this item</button>` : ""}
+    ${canDelete ? `<button type="button" class="btn btn-danger btn-wide" id="detail-delete-item-btn" style="margin-top:12px">Delete ${isFound ? "found item" : "lost report"}</button>` : ""}
   `;
 
   if (canShowImg && item.imageId) {
     const url = await imageUrl(item.imageId);
     if (url) {
       objectUrls.push(url);
-      $("#detail-modal-photo-slot").innerHTML = `<img class="detail-photo" src="${url}" alt="Item photo">`;
+      $("#detail-modal-photo-slot").innerHTML = `<img class="detail-photo" src="${url}" alt="Item photograph">`;
     }
   }
 
-  const claimBtn = $("#detail-claim-now-btn");
-  if (claimBtn && matchInfo) {
-    claimBtn.addEventListener("click", () => {
-      dialog.close();
-      openClaim({ id: matchInfo.foundItemId, title: matchInfo.title, foundNumber: matchInfo.foundNumber, category: matchInfo.category, location: matchInfo.location, foundDate: matchInfo.foundDate }, matchInfo.lostReportId);
-    });
-  }
+  $("#detail-claim-now-btn")?.addEventListener("click", () => {
+    dialog.close();
+    openClaim({ id: matchInfo.foundItemId, title: matchInfo.title, foundNumber: matchInfo.foundNumber, category: matchInfo.category, location: matchInfo.location, foundDate: matchInfo.foundDate }, matchInfo.lostReportId);
+  });
+
+  $("#detail-public-claim-btn")?.addEventListener("click", () => {
+    dialog.close();
+    openClaim(item);
+  });
 
   const deleteBtn = $("#detail-delete-item-btn");
   if (deleteBtn) {
@@ -935,7 +1235,7 @@ async function openItemDetailModal(item, kind, matchInfo = null) {
         await api(isFound ? `/api/found-items/${item.id}` : `/api/lost-reports/${item.id}`, { method: "DELETE" });
         dialog.close();
         toast(isFound ? "Found item deleted." : "Lost report deleted.");
-        await Promise.all([isFound ? loadFound() : loadLost(), refreshDashboard()]);
+        await Promise.all([loadBrowse(), refreshDashboard()]);
       } catch (err) {
         toast(err.message, true);
       } finally {
@@ -1006,29 +1306,29 @@ function describeNextAction(r, isReceived) {
   if (r.status === "PENDING") {
     if (r.verificationStatus === "PENDING") {
       return isReceived
-        ? { title: "Action required (Finder)", text: "Review the claimant's ownership proof and verify or reject this claim." }
+        ? { title: "Action required (You — Finder)", text: "Review the claimant's ownership explanation and verify or reject this claim." }
         : { title: "Waiting for Finder", text: "The finder is reviewing your ownership explanation." };
     }
     if (r.verificationStatus === "VERIFIED") {
       return isReceived
-        ? { title: "Action required (Finder)", text: "Ownership is verified. Accept this claim to coordinate handover." }
+        ? { title: "Action required (You — Finder)", text: "Ownership is verified. Accept this claim to coordinate handover." }
         : { title: "Waiting for Finder", text: "Ownership verified! Waiting for the finder to accept the claim." };
     }
   }
   if (r.status === "ACCEPTED") {
     if (!r.finderHandoverConfirmed && !r.claimantReceiptConfirmed) {
       return isReceived
-        ? { title: "Action required (Handover)", text: "Schedule a campus meetup or show your Handover QR code to the claimant." }
-        : { title: "Action required (Handover)", text: "Meet the finder on campus and scan their Handover QR code (or confirm receipt)." };
+        ? { title: "Action required (You — Finder)", text: "Schedule a campus meetup or show your Handover QR code to the claimant." }
+        : { title: "Action required (You — Claimant)", text: "Coordinate meetup and scan the finder's Handover QR code (or confirm receipt)." };
     }
     if (r.finderHandoverConfirmed && !r.claimantReceiptConfirmed) {
       return isReceived
         ? { title: "Waiting for Claimant", text: "You confirmed handover. Waiting for the claimant to confirm receipt." }
-        : { title: "Action required (Claimant)", text: "Finder confirmed handover. Tap Scan Handover QR or Confirm receipt to finish." };
+        : { title: "Action required (You — Claimant)", text: "Finder confirmed handover. Tap Scan Handover QR or Confirm receipt to complete." };
     }
     if (!r.finderHandoverConfirmed && r.claimantReceiptConfirmed) {
       return isReceived
-        ? { title: "Action required (Finder)", text: "Claimant confirmed receipt. Confirm handover to complete the return (+25 pts)." }
+        ? { title: "Action required (You — Finder)", text: "Claimant confirmed receipt. Confirm handover to complete the return (+25 pts)." }
         : { title: "Waiting for Finder", text: "You confirmed receipt. Waiting for the finder's final handover confirmation." };
     }
   }
@@ -1043,42 +1343,34 @@ function buildClaimTimeline(r) {
   const completedDone = r.status === "COMPLETED";
 
   const steps = [
-    {
-      title: "Request submitted",
-      meta: dateTimeLabel(r.createdAt) || "Submitted",
-      state: "done"
-    },
+    { title: "Request submitted", meta: dateTimeLabel(r.createdAt) || "Submitted", state: "done" },
     {
       title: r.verificationStatus === "FAILED" ? "Ownership verification failed" : "Ownership verification",
-      meta: verifiedDone
-        ? `Verified${r.verifiedAt ? " · " + dateTimeLabel(r.verifiedAt) : ""}`
-        : r.verificationStatus === "FAILED" ? "Did not match" : "Pending finder review",
+      meta: verifiedDone ? `Verified${r.verifiedAt ? " · " + dateTimeLabel(r.verifiedAt) : ""}` : r.verificationStatus === "FAILED" ? "Did not match" : "Pending finder review",
       state: verifiedDone ? "done" : (r.verificationStatus === "FAILED" ? "rejected" : "active")
     },
     {
-      title: rejected ? "Request rejected" : "Finder accepted claim",
-      meta: acceptedDone ? (r.acceptedAt ? dateTimeLabel(r.acceptedAt) : "Accepted") : (rejected ? "Closed" : "Awaiting acceptance"),
+      title: rejected ? "Request rejected" : "Finder decision",
+      meta: acceptedDone ? (r.acceptedAt ? `Accepted · ${dateTimeLabel(r.acceptedAt)}` : "Accepted") : (rejected ? "Rejected" : "Awaiting acceptance"),
       state: acceptedDone ? "done" : (rejected ? "rejected" : (verifiedDone ? "active" : ""))
     },
     {
       title: "Handover coordination",
-      meta: scheduledDone
-        ? `${label(r.scheduledLocation)} · ${dateTimeLabel(r.scheduledAt)}`
-        : (acceptedDone ? "Optional campus meetup time/place" : "Available after acceptance"),
+      meta: scheduledDone ? `${label(r.scheduledLocation)} · ${dateTimeLabel(r.scheduledAt)}` : (acceptedDone ? "Optional campus meetup time/place" : "Available after acceptance"),
       state: scheduledDone || completedDone ? "done" : (acceptedDone ? "active" : "")
     },
     {
-      title: "Finder handover confirmation",
+      title: "Handover confirmation (Finder)",
       meta: r.finderHandoverConfirmed ? `Confirmed${r.handoverConfirmedAt ? " · " + dateTimeLabel(r.handoverConfirmedAt) : ""}` : "Pending",
       state: r.finderHandoverConfirmed ? "done" : (acceptedDone ? "active" : "")
     },
     {
-      title: "Claimant receipt confirmation",
+      title: "Receipt confirmation (Claimant)",
       meta: r.claimantReceiptConfirmed ? `Confirmed${r.receiptConfirmedAt ? " · " + dateTimeLabel(r.receiptConfirmedAt) : ""}` : "Pending",
       state: r.claimantReceiptConfirmed ? "done" : (acceptedDone ? "active" : "")
     },
     {
-      title: "Return completed",
+      title: "Completed return",
       meta: completedDone ? `Completed · ${dateTimeLabel(r.completedAt)}` : "Waiting for both confirmations",
       state: completedDone ? "done" : ""
     }
@@ -1103,7 +1395,7 @@ async function loadRequests() {
     const list = await api(`/api/requests/${requestTab}`);
     requestsCache = list || [];
     if (!requestsCache.length) {
-      root.innerHTML = '<div class="empty-state">No requests in this section yet.</div>';
+      root.innerHTML = emptyStateHtml("No claim requests yet", requestTab === "sent" ? "Requests you submit for found items will appear here." : "Claims submitted by students for your found items will appear here.");
       return;
     }
     root.innerHTML = requestsCache.map(r => {
@@ -1111,23 +1403,19 @@ async function loadRequests() {
       let actions = "";
       if (isReceived && r.status === "PENDING") {
         if (r.verificationStatus === "PENDING") {
-          actions = `<button class="btn btn-primary verify-btn" data-id="${r.id}">Review & verify</button><button class="btn btn-secondary reject-btn" data-id="${r.id}">Reject</button>`;
+          actions = `<button type="button" class="btn btn-primary verify-btn" data-id="${r.id}">Review &amp; verify</button><button type="button" class="btn btn-secondary reject-btn" data-id="${r.id}">Reject</button>`;
         } else if (r.verificationStatus === "VERIFIED") {
-          actions = `<button class="btn btn-primary accept-btn" data-id="${r.id}">Accept claim</button><button class="btn btn-secondary reject-btn" data-id="${r.id}">Reject</button>`;
+          actions = `<button type="button" class="btn btn-primary accept-btn" data-id="${r.id}">Accept claim</button><button type="button" class="btn btn-secondary reject-btn" data-id="${r.id}">Reject</button>`;
         }
       }
       if (r.status === "ACCEPTED" && isReceived) {
-        const parts = [`<button class="btn btn-primary qr-show-btn" data-id="${r.id}">Show Handover QR</button>`];
-        if (!r.finderHandoverConfirmed) {
-          parts.push(`<button class="btn btn-secondary handover-btn" data-id="${r.id}">Confirm handover</button>`);
-        }
+        const parts = [`<button type="button" class="btn btn-primary qr-show-btn" data-id="${r.id}">Show Handover QR</button>`];
+        if (!r.finderHandoverConfirmed) parts.push(`<button type="button" class="btn btn-secondary handover-btn" data-id="${r.id}">Confirm handover</button>`);
         actions = parts.join("");
       }
       if (r.status === "ACCEPTED" && !isReceived) {
-        const parts = [`<button class="btn btn-primary qr-scan-btn" data-id="${r.id}">Scan Handover QR</button>`];
-        if (!r.claimantReceiptConfirmed) {
-          parts.push(`<button class="btn btn-secondary receipt-btn" data-id="${r.id}">Confirm receipt</button>`);
-        }
+        const parts = [`<button type="button" class="btn btn-primary qr-scan-btn" data-id="${r.id}">Scan Handover QR</button>`];
+        if (!r.claimantReceiptConfirmed) parts.push(`<button type="button" class="btn btn-secondary receipt-btn" data-id="${r.id}">Confirm receipt</button>`);
         actions = parts.join("");
       }
 
@@ -1139,16 +1427,16 @@ async function loadRequests() {
         : "";
 
       return `<article class="list-card">
-        <div>
+        <div style="min-width:0;flex:1">
           <h3>${itemLabel} · ${isReceived ? "Claim from " + escapeHtml(r.claimantName) : "Claim to " + escapeHtml(r.finderName)}</h3>
           <p><strong>Lost report:</strong> ${lostLabel}</p>
           <p><strong>Ownership details:</strong> ${escapeHtml(r.ownershipDetails || "")}</p>
           ${meetupLine}
           <div class="next-action-box"><strong>${escapeHtml(next.title)}</strong><span>${escapeHtml(next.text)}</span></div>
-          <p>Verification: <strong>${label(r.verificationStatus || "PENDING")}</strong> · Handover: ${r.finderHandoverConfirmed ? "Confirmed" : "Pending"} · Receipt: ${r.claimantReceiptConfirmed ? "Confirmed" : "Pending"}</p>
-          <span class="pill ${statusPillClass(r.status)}">${label(r.status)}</span>
+          <p style="font-size:12px">Verification: <strong>${label(r.verificationStatus || "PENDING")}</strong> · Handover: ${r.finderHandoverConfirmed ? "Confirmed" : "Pending"} · Receipt: ${r.claimantReceiptConfirmed ? "Confirmed" : "Pending"}</p>
+          <span class="badge ${statusBadgeClass(r.status)}">${label(r.status)}</span>
         </div>
-        <div class="list-actions">${actions}<button class="btn btn-secondary detail-btn" data-id="${r.id}">Timeline & Details</button></div>
+        <div class="list-actions">${actions}<button type="button" class="btn btn-secondary btn-sm detail-btn" data-id="${r.id}">Timeline &amp; Details</button></div>
       </article>`;
     }).join("");
   } catch (e) {
@@ -1162,11 +1450,11 @@ async function requestAction(id, action, body, triggerBtn = null) {
     setBusy(triggerBtn, true, "Updating…");
     const updated = await api(`/api/requests/${id}/${action}`, { method: "PUT", ...(body ? { body: JSON.stringify(body) } : {}) });
     if (updated?.status === "COMPLETED") {
-      toast("Return completed! Contribution points awarded and active listings updated.");
+      toast("Return completed! Contribution points awarded and active listings archived.");
     } else {
       toast("Request updated.");
     }
-    await Promise.all([loadRequests(), refreshDashboard(), loadLost(), loadFound(), loadMatches()]);
+    await Promise.all([loadRequests(), refreshUnreadBadge(), loadMatches()]);
   } catch (e) {
     toast(e.message, true);
   } finally {
@@ -1202,8 +1490,8 @@ async function openQrShowModal(requestId) {
         text: data.qrPayload,
         width: 200,
         height: 200,
-        colorDark: "#0b1220",
-        colorLight: "#ffffff",
+        colorDark: "#0F172A",
+        colorLight: "#FFFFFF",
         correctLevel: window.QRCode.CorrectLevel.M
       });
     } else {
@@ -1238,17 +1526,11 @@ async function stopQrScanner() {
   qrScannerInstance = null;
   if (!scanner) return;
   try {
-    if (scanner.isScanning) {
-      await scanner.stop();
-    }
-  } catch {
-    // Ignore stop errors if stream already closed
-  }
+    if (scanner.isScanning) await scanner.stop();
+  } catch {}
   try {
     await scanner.clear();
-  } catch {
-    // Ignore cleanup errors
-  }
+  } catch {}
 }
 
 async function submitQrVerification(requestId, qrPayload) {
@@ -1270,7 +1552,7 @@ async function submitQrVerification(requestId, qrPayload) {
     });
     $("#qr-scan-dialog").close();
     toast("Handover verified via QR! Return completed.");
-    await Promise.all([loadRequests(), refreshDashboard(), loadLost(), loadFound(), loadMatches()]);
+    await Promise.all([loadRequests(), refreshUnreadBadge(), loadMatches()]);
   } catch (err) {
     showInlineError("#qr-scan-error", err.message);
     toast(err.message, true);
@@ -1304,15 +1586,11 @@ async function startQrCamera(requestId) {
   const scanner = new window.Html5Qrcode("qr-reader");
   qrScannerInstance = scanner;
 
-  const onDecode = decodedText => {
-    submitQrVerification(requestId, decodedText);
-  };
-
   try {
     await scanner.start(
       { facingMode: "environment" },
       { fps: 10, qrbox: { width: 220, height: 220 }, aspectRatio: 1.0 },
-      onDecode,
+      decodedText => submitQrVerification(requestId, decodedText),
       () => {}
     );
     statusEl.textContent = "Camera active — align the finder's QR code inside the frame.";
@@ -1384,7 +1662,7 @@ async function openRequestDetailModal(id) {
         <div class="form-title" style="margin-bottom:10px">
           <div>
             <strong>Handover Meetup Appointment</strong>
-            <p class="muted" style="margin:0">Coordinate a safe public campus pickup point without sharing live GPS.</p>
+            <p class="muted" style="margin:0;font-size:12px">Optional campus pickup time and location (no live GPS required).</p>
           </div>
         </div>
         ${r.scheduledLocation && r.scheduledAt ? `
@@ -1397,7 +1675,7 @@ async function openRequestDetailModal(id) {
           <label>Campus Location *
             <select name="location" required></select>
           </label>
-          <label>Date & Time *
+          <label>Date &amp; Time *
             <input name="scheduledAt" type="datetime-local" required>
           </label>
           <label class="full">Meetup notes (optional)
@@ -1469,35 +1747,117 @@ async function openRequestDetailModal(id) {
       }
     }
   } catch (e) {
-    body.innerHTML = `<div class="empty-state">${escapeHtml(e.message)}</div>`;
+    body.innerHTML = emptyStateHtml("Unable to load request details", e.message);
   }
 }
 
-async function loadNotifications() {
-  const root = $("#notifications-list");
+function notificationGroupFor(type = "") {
+  if (type === "MATCH_FOUND") return "Match Alerts";
+  if (type === "OWNERSHIP_VERIFIED" || type === "OWNERSHIP_VERIFICATION_FAILED") return "Ownership Verification";
+  if (type === "HANDOVER_SCHEDULED" || type === "HANDOVER_CONFIRMED") return "Handover Updates";
+  if (type === "RECEIPT_CONFIRMED" || type === "RETURN_COMPLETED") return "Return Confirmations";
+  return "Claim Requests";
+}
+
+function notificationCardHtml(n, compact = false) {
+  return `
+    <article class="${compact ? "notif-item" : "list-card clickable"} ${n.read ? "" : (compact ? "unread" : "notif-unread")}"
+      data-notif-id="${n.id}"
+      data-type="${escapeHtml(n.type || "")}"
+      data-request-id="${escapeHtml(n.relatedRequestId || "")}"
+      data-lost-id="${escapeHtml(n.relatedLostReportId || "")}"
+      data-read="${n.read ? "1" : "0"}">
+      <div style="min-width:0;flex:1">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+          <span class="badge ${n.read ? "badge-neutral" : "badge-primary"}">${escapeHtml(notificationGroupFor(n.type))}</span>
+          <small class="muted">${dateTimeLabel(n.createdAt)}</small>
+        </div>
+        <strong style="display:block;margin-bottom:2px;font-size:13.5px">${escapeHtml(n.title)}</strong>
+        <span style="font-size:13px;color:var(--text-secondary)">${escapeHtml(n.message)}</span>
+      </div>
+      <div class="${compact ? "notif-item-foot" : "list-actions"}">
+        ${n.read ? '<span class="badge badge-neutral">Read</span>' : `<button type="button" class="btn btn-secondary btn-sm mark-read-btn" data-id="${n.id}">Mark read</button>`}
+      </div>
+    </article>
+  `;
+}
+
+async function loadNotificationsDropdown() {
+  const root = $("#notifications-dropdown-list");
   try {
     const list = await api("/api/notifications");
-    const unreadCount = (list || []).filter(n => !n.read).length;
+    notificationsCache = list || [];
+    const unreadCount = notificationsCache.filter(n => !n.read).length;
     updateBadges(unreadCount, undefined);
 
-    root.innerHTML = list.length ? list.map(n => `
-      <article class="notif-item ${n.read ? "" : "unread"}"
-        data-notif-id="${n.id}"
-        data-type="${escapeHtml(n.type || "")}"
-        data-request-id="${escapeHtml(n.relatedRequestId || "")}"
-        data-lost-id="${escapeHtml(n.relatedLostReportId || "")}"
-        data-read="${n.read ? "1" : "0"}">
-        <strong>${escapeHtml(n.title)}</strong>
-        <span style="font-size:12px;color:var(--muted)">${escapeHtml(n.message)}</span>
-        <div class="notif-item-foot">
-          <small class="muted">${dateTimeLabel(n.createdAt)}</small>
-          ${n.read ? '<span class="pill gray">Read</span>' : `<button class="btn btn-secondary mark-read-btn" data-id="${n.id}" style="padding:4px 8px;font-size:10px">Mark read</button>`}
-        </div>
-      </article>
-    `).join("") : '<div class="empty-state">You’re all caught up. No notifications yet.</div>';
+    const preview = notificationsCache.slice(0, 6);
+    root.innerHTML = preview.length
+      ? preview.map(n => notificationCardHtml(n, true)).join("")
+      : '<div class="empty-state" style="padding:20px">You’re all caught up.</div>';
   } catch (e) {
     toast(e.message, true);
   }
+}
+
+async function loadNotificationCentre() {
+  const root = $("#notifications-list");
+  root.innerHTML = skeletonRows(3);
+  try {
+    const list = await api("/api/notifications");
+    notificationsCache = list || [];
+    const unreadCount = notificationsCache.filter(n => !n.read).length;
+    updateBadges(unreadCount, undefined);
+    renderNotificationGroups();
+  } catch (e) {
+    toast(e.message, true);
+    root.innerHTML = emptyStateHtml("Unable to load notifications", "Please check your connection and try again.", "retry-notifs-btn");
+  }
+}
+
+function matchesNotificationFilter(n) {
+  const group = notificationGroupFor(n.type);
+  switch (notifFilter) {
+    case "unread": return !n.read;
+    case "read": return Boolean(n.read);
+    case "matches": return group === "Match Alerts";
+    case "claims": return group === "Claim Requests";
+    case "verification": return group === "Ownership Verification";
+    case "handover": return group === "Handover Updates";
+    case "returns": return group === "Return Confirmations";
+    default: return true;
+  }
+}
+
+function renderNotificationGroups() {
+  const root = $("#notifications-list");
+  const filtered = notificationsCache.filter(matchesNotificationFilter);
+
+  if (!filtered.length) {
+    root.innerHTML = emptyStateHtml(
+      notifFilter === "unread" ? "No unread notifications" : "No notifications in this view",
+      "Alerts for matches, claim requests, ownership checks, and handovers will appear here."
+    );
+    return;
+  }
+
+  const order = ["Match Alerts", "Claim Requests", "Ownership Verification", "Handover Updates", "Return Confirmations"];
+  const buckets = new Map(order.map(g => [g, []]));
+  filtered.forEach(n => {
+    const g = notificationGroupFor(n.type);
+    buckets.get(g).push(n);
+  });
+
+  root.innerHTML = order
+    .filter(g => buckets.get(g).length > 0)
+    .map(g => `
+      <section>
+        <div class="notif-group-head">
+          <h3>${escapeHtml(g)}</h3>
+          <span class="badge badge-neutral">${buckets.get(g).length}</span>
+        </div>
+        <div class="stack-list">${buckets.get(g).map(n => notificationCardHtml(n, false)).join("")}</div>
+      </section>
+    `).join("");
 }
 
 async function handleNotificationClick(card) {
@@ -1509,17 +1869,16 @@ async function handleNotificationClick(card) {
   if (card.dataset.read !== "1") {
     try {
       await api(`/api/notifications/${id}/read`, { method: "PUT" });
-    } catch {
-      // Ignore mark-read error during navigation
-    }
+    } catch {}
   }
 
   closeTopDropdowns();
+  await refreshUnreadBadge();
 
   if (type === "MATCH_FOUND") {
-    navigate("matches");
-    if (lostId) loadMatches(lostId);
-    refreshDashboard();
+    switchActivityTab("matches");
+    navigate("activity");
+    if (lostId) await loadMatches(lostId);
     return;
   }
 
@@ -1527,15 +1886,15 @@ async function handleNotificationClick(card) {
     const receivedTypes = ["REQUEST_CREATED", "RECEIPT_CONFIRMED", "HANDOVER_SCHEDULED"];
     requestTab = receivedTypes.includes(type) ? "received" : "sent";
     $$("[data-request-tab]").forEach(x => x.classList.toggle("active", x.dataset.requestTab === requestTab));
-    navigate("requests");
+    switchActivityTab("claims");
+    navigate("activity");
     await openRequestDetailModal(requestId);
-    refreshDashboard();
   }
 }
 
 function renderPointsTransactions(container, transactions) {
   if (!transactions?.length) {
-    container.innerHTML = '<div class="empty-state">No points earned yet. Report a found item (+5 pts) and complete its return (+25 pts) to earn contribution points.</div>';
+    container.innerHTML = emptyStateHtml("No points earned yet", "Report a found item (+5 pts) and complete its return (+25 pts) to earn contribution points.");
     return;
   }
   container.innerHTML = transactions.map(tx => `
@@ -1545,7 +1904,7 @@ function renderPointsTransactions(container, transactions) {
         <small class="muted">${label(tx.actionType || "")} · Ref: ${escapeHtml(tx.referenceId || "")} · ${dateLabel(tx.createdAt)}</small>
       </div>
       <div class="list-actions">
-        <span class="pill green">+${tx.points} pts</span>
+        <span class="badge badge-success">+${tx.points} pts</span>
       </div>
     </article>
   `).join("");
@@ -1561,18 +1920,22 @@ async function openPointsHistoryModal() {
     body.innerHTML = `
       <div class="summary-box" style="margin-bottom:14px">
         <strong>Total Contribution Points: ${summary.totalPoints} pts</strong>
-        <span>+${summary.foundItemPointsRule} pts per found item report · +${summary.returnFinderPointsRule} pts to the finder when the return is completed (0 pts for reporting or recovering a lost item).</span>
+        <span>+${summary.foundItemPointsRule} pts per found item report · +${summary.returnFinderPointsRule} pts to the finder when the return is completed.</span>
       </div>
       <div id="points-modal-list" class="stack-list"></div>
     `;
     renderPointsTransactions($("#points-modal-list"), summary.transactions || []);
   } catch (e) {
-    body.innerHTML = `<div class="empty-state">${escapeHtml(e.message)}</div>`;
+    body.innerHTML = emptyStateHtml("Unable to load points history", e.message);
   }
 }
 
 async function loadProfile() {
   showInlineError("#profile-error", "");
+  showInlineError("#password-error", "");
+  applyTheme();
+  updateInstallCard();
+  updateBrowserNotifUi();
   try {
     const [p, points] = await Promise.all([api("/api/users/me"), api("/api/points/me")]);
     const form = $("#profile-form");
@@ -1594,6 +1957,14 @@ async function loadProfile() {
     $("#profile-points").textContent = points?.totalPoints ?? p.totalPoints ?? 0;
     $("#remove-avatar-btn").classList.toggle("hidden", !p.avatarImageId);
 
+    const prefsForm = $("#preferences-form");
+    prefsForm.elements.matchNotificationsEnabled.checked = p.matchNotificationsEnabled !== false;
+    prefsForm.elements.requestNotificationsEnabled.checked = p.requestNotificationsEnabled !== false;
+
+    const isGoogleOnly = p.hasPassword === false;
+    $("#google-security-note").classList.toggle("hidden", !isGoogleOnly);
+    $("#password-security-wrap").classList.toggle("hidden", isGoogleOnly);
+
     renderPointsTransactions($("#profile-points-history"), points?.transactions || []);
     updateStoredUser(p);
     syncUserHeader();
@@ -1602,33 +1973,7 @@ async function loadProfile() {
   }
 }
 
-async function loadSettings() {
-  showInlineError("#password-error", "");
-  applyTheme();
-  updateInstallCard();
-  updateBrowserNotifUi();
-  try {
-    const p = await api("/api/users/me");
-    updateStoredUser(p);
-    const prefsForm = $("#preferences-form");
-    prefsForm.elements.matchNotificationsEnabled.checked = p.matchNotificationsEnabled !== false;
-    prefsForm.elements.requestNotificationsEnabled.checked = p.requestNotificationsEnabled !== false;
-    $("#settings-account-email").textContent = p.email || "—";
-
-    const passwordForm = $("#password-form");
-    if (passwordForm) {
-      const hasPassword = p.hasPassword !== false;
-      $$("input,button[type=submit]", passwordForm).forEach(el => { el.disabled = !hasPassword; });
-      if (!hasPassword) {
-        showInlineError("#password-error", "This account uses Google Sign-In and has no local password.");
-      }
-    }
-  } catch (e) {
-    toast(e.message, true);
-  }
-}
-
-// Show/hide password toggles & outside dropdown close
+// ================= EVENT LISTENERS =================
 document.addEventListener("click", e => {
   const toggle = e.target.closest("[data-toggle-password]");
   if (toggle) {
@@ -1650,68 +1995,56 @@ document.addEventListener("click", e => {
     return;
   }
 
+  const quickSearch = e.target.closest("[data-quick-search]");
+  if (quickSearch) {
+    const q = quickSearch.dataset.quickSearch || "";
+    $("#lost-search").value = q;
+    $("#found-search").value = q;
+    switchBrowseTab("all");
+    navigate("browse");
+    return;
+  }
+
+  if (e.target.id === "lost-load-more-btn") {
+    browseLimits.lost += PAGE_SIZE;
+    renderPaginatedBrowseList("lost");
+    return;
+  }
+  if (e.target.id === "found-load-more-btn") {
+    browseLimits.found += PAGE_SIZE;
+    renderPaginatedBrowseList("found");
+    return;
+  }
+  if (e.target.id === "retry-lost-btn") { loadLost(); return; }
+  if (e.target.id === "retry-found-btn") { loadFound(); return; }
+  if (e.target.id === "retry-notifs-btn") { loadNotificationCentre(); return; }
+
+  const catBtn = e.target.closest("[data-browse-category]");
+  if (catBtn) {
+    const cat = catBtn.dataset.browseCategory;
+    $("#lost-category").value = cat;
+    $("#found-category").value = cat;
+    switchBrowseTab("all");
+    navigate("browse");
+    return;
+  }
+
+  const openAuthBtn = e.target.closest(".open-auth-btn");
+  if (openAuthBtn) {
+    const intentType = openAuthBtn.dataset.intent;
+    showAuth(openAuthBtn.dataset.authMode || "login", intentType ? { kind: "report", type: intentType } : null);
+    return;
+  }
+
   if (!e.target.closest(".dropdown-wrap")) {
     closeTopDropdowns();
   }
 });
 
-// Close dialog buttons
 $$(".close-dialog").forEach(btn => btn.addEventListener("click", () => $("#" + btn.dataset.dialog)?.close()));
 
-// Welcome-back & onboarding actions
-$("#welcome-banner-dismiss-btn")?.addEventListener("click", () => {
-  sessionStorage.setItem("traceback_welcome_seen", "1");
-  $("#welcome-back-banner")?.classList.add("hidden");
-});
-$("#welcome-banner-review-btn")?.addEventListener("click", async () => {
-  sessionStorage.setItem("traceback_welcome_seen", "1");
-  $("#welcome-back-banner")?.classList.add("hidden");
-  $("#notif-dropdown")?.classList.remove("hidden");
-  $("#notif-bell-btn")?.setAttribute("aria-expanded", "true");
-  await loadNotifications();
-});
-$("#dismiss-onboarding-btn")?.addEventListener("click", () => {
-  const uid = currentUser()?.userId;
-  if (uid) localStorage.setItem(`traceback_onboarding_dismissed_${uid}`, "1");
-  $("#onboarding-card")?.classList.add("hidden");
-});
-
-// Top-right Bell & Profile Dropdowns
-$("#notif-bell-btn").addEventListener("click", async e => {
-  e.stopPropagation();
-  const panel = $("#notif-dropdown");
-  const opening = panel.classList.contains("hidden");
-  closeTopDropdowns();
-  if (opening) {
-    panel.classList.remove("hidden");
-    $("#notif-bell-btn").setAttribute("aria-expanded", "true");
-    await loadNotifications();
-  }
-});
-
-$("#profile-menu-btn").addEventListener("click", e => {
-  e.stopPropagation();
-  const panel = $("#profile-dropdown");
-  const opening = panel.classList.contains("hidden");
-  closeTopDropdowns();
-  if (opening) {
-    panel.classList.remove("hidden");
-    $("#profile-menu-btn").setAttribute("aria-expanded", "true");
-  }
-});
-
-$("#menu-profile-btn").addEventListener("click", () => navigate("profile"));
-$("#menu-settings-btn").addEventListener("click", () => navigate("settings"));
-
 // Auth interactions
-$$("[data-auth-tab]").forEach(b => b.addEventListener("click", () => {
-  const registerMode = b.dataset.authTab === "register";
-  $$(".auth-tab").forEach(x => x.classList.toggle("active", x === b));
-  $("#login-form").classList.toggle("hidden", registerMode);
-  $("#register-form").classList.toggle("hidden", !registerMode);
-  showInlineError("#login-error", "");
-  showInlineError("#register-error", "");
-}));
+$$("[data-auth-tab]").forEach(b => b.addEventListener("click", () => switchAuthTab(b.dataset.authTab)));
 
 $("#login-form").addEventListener("submit", async e => {
   e.preventDefault();
@@ -1719,9 +2052,15 @@ $("#login-form").addEventListener("submit", async e => {
   const form = e.currentTarget;
   const btn = form.querySelector("button[type=submit]");
   const f = new FormData(form);
+  const identifier = (f.get("identifier") || "").trim();
+  const password = f.get("password") || "";
+  if (!identifier || !password) {
+    showInlineError("#login-error", "Please enter your email or mobile number and password.");
+    return;
+  }
   try {
     setBusy(btn, true, "Signing in…");
-    await login(f.get("identifier"), f.get("password"));
+    await login(identifier, password);
     form.reset();
     showApp();
     toast("Welcome back.");
@@ -1739,15 +2078,34 @@ $("#register-form").addEventListener("submit", async e => {
   const form = e.currentTarget;
   const btn = form.querySelector("button[type=submit]");
   const f = new FormData(form);
-  const password = f.get("password");
-  const confirmPassword = f.get("confirmPassword");
+  const name = (f.get("name") || "").trim();
+  const email = (f.get("email") || "").trim();
+  const phoneNumber = (f.get("phoneNumber") || "").trim();
+  const password = f.get("password") || "";
+  const confirmPassword = f.get("confirmPassword") || "";
+  if (name.length < 2) {
+    showInlineError("#register-error", "Please enter your full name (at least 2 characters).");
+    return;
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showInlineError("#register-error", "Please enter a valid email address.");
+    return;
+  }
+  if (!/^\+?[1-9][0-9]{7,14}$/.test(phoneNumber)) {
+    showInlineError("#register-error", "Please enter a valid mobile number (8–15 digits, optional leading +).");
+    return;
+  }
+  if (password.length < 6) {
+    showInlineError("#register-error", "Password must be at least 6 characters.");
+    return;
+  }
   if (password !== confirmPassword) {
     showInlineError("#register-error", "Passwords do not match.");
     return;
   }
   try {
     setBusy(btn, true, "Creating account…");
-    await register(f.get("name"), f.get("email"), f.get("phoneNumber"), password);
+    await register(name, email, phoneNumber, password);
     form.reset();
     showApp();
     toast("Account created successfully.");
@@ -1765,52 +2123,178 @@ $("#logout-btn").addEventListener("click", () => {
   toast("You have signed out.");
 });
 
-// Navigation & Dashboard shortcuts
-$$("[data-page]").forEach(b => b.addEventListener("click", () => navigate(b.dataset.page)));
-$("#stat-points-card").addEventListener("click", openPointsHistoryModal);
-$("#qa-lost").addEventListener("click", () => { navigate("lost"); $("#lost-form").classList.remove("hidden"); });
-$("#qa-found").addEventListener("click", () => { navigate("found"); $("#found-form").classList.remove("hidden"); });
+// Navigation & Header interactions
+$$("[data-page]").forEach(b => b.addEventListener("click", e => {
+  e.preventDefault();
+  navigate(b.dataset.page);
+}));
 
-$("#menu-toggle").addEventListener("click", () => $("#sidebar").classList.toggle("open"));
-$("#show-lost-form").addEventListener("click", () => $("#lost-form").classList.toggle("hidden"));
-$("#show-found-form").addEventListener("click", () => $("#found-form").classList.toggle("hidden"));
-$$("[data-close]").forEach(b => b.addEventListener("click", () => $("#" + b.dataset.close).classList.add("hidden")));
+$("#header-search-btn")?.addEventListener("click", () => {
+  navigate("browse");
+  $("#lost-search")?.focus();
+});
 
-$("#lost-image-input")?.addEventListener("change", e => updateImagePreview("lost", e.currentTarget));
-$("#found-image-input")?.addEventListener("change", e => updateImagePreview("found", e.currentTarget));
+$("#home-search-form")?.addEventListener("submit", e => {
+  e.preventDefault();
+  const q = ($("#home-search-input")?.value || "").trim();
+  const cat = $("#home-category-select")?.value || "";
+  $("#lost-search").value = q;
+  $("#found-search").value = q;
+  $("#lost-category").value = cat;
+  $("#found-category").value = cat;
+  switchBrowseTab("all");
+  navigate("browse");
+});
 
-$("#lost-form").addEventListener("submit", e => { e.preventDefault(); submitItem("lost", e.currentTarget); });
-$("#found-form").addEventListener("submit", e => { e.preventDefault(); submitItem("found", e.currentTarget); });
+$("#qa-lost").addEventListener("click", () => { switchReportKind("lost"); navigate("report"); });
+$("#qa-found").addEventListener("click", () => { switchReportKind("found"); navigate("report"); });
 
+$("#home-all-matches-btn")?.addEventListener("click", () => {
+  switchActivityTab("matches");
+  navigate("activity");
+});
+$("#home-all-claims-btn")?.addEventListener("click", () => {
+  switchActivityTab("claims");
+  navigate("activity");
+});
+$("#home-pending-requests-list")?.addEventListener("click", async e => {
+  const card = e.target.closest("[data-request-id]");
+  const btn = e.target.closest(".home-request-open-btn");
+  const id = btn?.dataset?.id || card?.dataset?.requestId;
+  const isReceived = (btn?.dataset?.isReceived || card?.dataset?.isReceived) === "1";
+  if (!id) return;
+  requestTab = isReceived ? "received" : "sent";
+  $$("[data-request-tab]").forEach(x => x.classList.toggle("active", x.dataset.requestTab === requestTab));
+  switchActivityTab("claims");
+  navigate("activity");
+  await openRequestDetailModal(id);
+});
+$("#menu-matches-btn")?.addEventListener("click", () => {
+  switchActivityTab("matches");
+  navigate("activity");
+});
+$("#dismiss-onboarding-btn")?.addEventListener("click", () => {
+  const uid = currentUser()?.userId || "anon";
+  localStorage.setItem(`traceback_onboarding_dismissed_${uid}`, "1");
+  $("#onboarding-card")?.classList.add("hidden");
+});
+$("#complete-profile-go-btn")?.addEventListener("click", () => {
+  navigate("profile");
+  $("#profile-form")?.elements?.phoneNumber?.focus();
+});
+$("#complete-profile-dismiss-btn")?.addEventListener("click", () => {
+  sessionStorage.setItem("traceback_phone_prompt_dismissed", "1");
+  $("#complete-profile-banner")?.classList.add("hidden");
+});
+
+$("#welcome-banner-dismiss-btn")?.addEventListener("click", () => {
+  sessionStorage.setItem("traceback_welcome_seen", "1");
+  $("#welcome-back-banner")?.classList.add("hidden");
+});
+$("#welcome-banner-review-btn")?.addEventListener("click", () => {
+  sessionStorage.setItem("traceback_welcome_seen", "1");
+  $("#welcome-back-banner")?.classList.add("hidden");
+  navigate("notifications");
+});
+
+$("#notif-bell-btn").addEventListener("click", async e => {
+  e.stopPropagation();
+  const panel = $("#notif-dropdown");
+  const opening = panel.classList.contains("hidden");
+  closeTopDropdowns();
+  if (opening) {
+    panel.classList.remove("hidden");
+    $("#notif-bell-btn").setAttribute("aria-expanded", "true");
+    await loadNotificationsDropdown();
+  }
+});
+
+$("#view-all-notifs-btn")?.addEventListener("click", () => navigate("notifications"));
+
+$("#profile-menu-btn").addEventListener("click", e => {
+  e.stopPropagation();
+  const panel = $("#profile-dropdown");
+  const opening = panel.classList.contains("hidden");
+  closeTopDropdowns();
+  if (opening) {
+    panel.classList.remove("hidden");
+    $("#profile-menu-btn").setAttribute("aria-expanded", "true");
+  }
+});
+
+$("#menu-profile-btn").addEventListener("click", () => navigate("profile"));
+
+// Browse filters & tabs
+$$("[data-browse-tab]").forEach(b => b.addEventListener("click", () => switchBrowseTab(b.dataset.browseTab)));
+$$("[data-report-kind]").forEach(b => b.addEventListener("click", () => switchReportKind(b.dataset.reportKind)));
+$$("[data-activity-tab]").forEach(b => b.addEventListener("click", () => switchActivityTab(b.dataset.activityTab)));
+$$("[data-activity-jump]").forEach(c => c.addEventListener("click", () => switchActivityTab(c.dataset.activityJump)));
 $$(".filter-toggle-btn").forEach(btn => btn.addEventListener("click", () => {
   $("#" + btn.dataset.advTarget)?.classList.toggle("hidden");
 }));
 
-["lost", "found"].forEach(k => {
-  $(`#${k}-search`)?.addEventListener("input", () => filterItems(k));
-  [`#${k}-category`, `#${k}-location-filter`, `#${k}-status-filter`, `#${k}-date-from`, `#${k}-date-to`, `#${k}-sort`]
-    .forEach(sel => $(sel)?.addEventListener("change", () => filterItems(k)));
-  $(`#${k}-clear-filters`)?.addEventListener("click", () => {
-    $(`#${k}-search`).value = "";
-    $(`#${k}-category`).value = "";
-    $(`#${k}-location-filter`).value = "";
-    $(`#${k}-status-filter`).value = "";
-    $(`#${k}-date-from`).value = "";
-    $(`#${k}-date-to`).value = "";
-    $(`#${k}-sort`).value = "newest";
-    filterItems(k);
-  });
+const debouncedLostSearch = debounce(() => loadLost(true));
+const debouncedFoundSearch = debounce(() => loadFound(true));
+
+$("#lost-search")?.addEventListener("input", debouncedLostSearch);
+[`#lost-category`, `#lost-location-filter`, `#lost-status-filter`, `#lost-date-from`, `#lost-date-to`, `#lost-sort`]
+  .forEach(sel => $(sel)?.addEventListener("change", () => loadLost(true)));
+$("#lost-clear-filters")?.addEventListener("click", () => {
+  ["#lost-search", "#lost-category", "#lost-location-filter", "#lost-status-filter", "#lost-date-from", "#lost-date-to"].forEach(s => { $(s).value = ""; });
+  $("#lost-sort").value = "newest";
+  loadLost(true);
 });
 
-$("#refresh-matches-btn").addEventListener("click", () => loadMatches());
-$("#matches-search").addEventListener("input", filterMatches);
-$("#matches-report-filter").addEventListener("change", filterMatches);
-$("#matches-confidence-filter")?.addEventListener("change", filterMatches);
+$("#found-search")?.addEventListener("input", debouncedFoundSearch);
+[`#found-category`, `#found-location-filter`, `#found-status-filter`, `#found-date-from`, `#found-date-to`, `#found-sort`]
+  .forEach(sel => $(sel)?.addEventListener("change", () => loadFound(true)));
+$("#found-clear-filters")?.addEventListener("click", () => {
+  ["#found-search", "#found-category", "#found-location-filter", "#found-status-filter", "#found-date-from", "#found-date-to"].forEach(s => { $(s).value = ""; });
+  $("#found-sort").value = "newest";
+  loadFound(true);
+});
 
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") closeTopDropdowns();
+});
+
+// Report forms, char counters, dropzones
+["lost", "found"].forEach(k => {
+  const form = $(`#${k}-form`);
+  const input = $(`#${k}-image-input`);
+  const dz = $(`#${k}-dropzone`);
+  const ta = form?.querySelector('textarea[name="description"]');
+  const counter = $(`#${k}-desc-counter`);
+
+  ta?.addEventListener("input", () => {
+    if (counter) counter.textContent = `${ta.value.length} / 800`;
+  });
+
+  input?.addEventListener("change", () => updateImagePreview(k, input));
+
+  dz?.addEventListener("dragover", e => { e.preventDefault(); dz.classList.add("drag-over"); });
+  dz?.addEventListener("dragleave", () => dz.classList.remove("drag-over"));
+  dz?.addEventListener("drop", e => {
+    e.preventDefault();
+    dz.classList.remove("drag-over");
+    const file = e.dataTransfer?.files?.[0];
+    if (file && input) {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+      updateImagePreview(k, input);
+    }
+  });
+
+  form?.addEventListener("submit", e => { e.preventDefault(); submitItem(k, form); });
+});
+
+// Item lists click delegation
 $("#lost-list").addEventListener("click", e => {
   const matchBtn = e.target.closest(".matches-btn");
   if (matchBtn) {
-    navigate("matches");
+    switchActivityTab("matches");
+    navigate("activity");
     loadMatches(matchBtn.dataset.id);
     return;
   }
@@ -1835,7 +2319,13 @@ $("#found-list").addEventListener("click", e => {
   }
 });
 
-$("#matches-list").addEventListener("click", e => {
+// Matches & Claims handlers
+$("#refresh-matches-btn").addEventListener("click", () => loadMatches());
+$("#matches-search").addEventListener("input", filterMatches);
+$("#matches-report-filter").addEventListener("change", filterMatches);
+$("#matches-confidence-filter")?.addEventListener("change", filterMatches);
+
+const handleMatchGridClick = e => {
   const detailBtn = e.target.closest(".match-detail-btn");
   if (detailBtn) {
     const match = matchesList.find(m => m.lostReportId === detailBtn.dataset.lost && m.foundItemId === detailBtn.dataset.found);
@@ -1847,7 +2337,10 @@ $("#matches-list").addEventListener("click", e => {
     const match = matchesList.find(m => m.lostReportId === claimBtn.dataset.lost && m.foundItemId === claimBtn.dataset.found);
     if (match) openClaim({ id: match.foundItemId, title: match.title, foundNumber: match.foundNumber, category: match.category, location: match.location, foundDate: match.foundDate }, match.lostReportId);
   }
-});
+};
+
+$("#matches-list").addEventListener("click", handleMatchGridClick);
+$("#home-matches-grid")?.addEventListener("click", handleMatchGridClick);
 
 $("#claim-form").addEventListener("submit", async e => {
   e.preventDefault();
@@ -1877,9 +2370,9 @@ $("#claim-form").addEventListener("submit", async e => {
     $("#claim-dialog").close();
     form.reset();
     toast("Claim request sent successfully.");
-    await refreshDashboard();
-    if ($("#page-matches").classList.contains("active")) await loadMatches();
-    if ($("#page-requests").classList.contains("active")) await loadRequests();
+    await refreshUnreadBadge();
+    if (activityTab === "matches") await loadMatches();
+    if (activityTab === "claims") await loadRequests();
   } catch (err) {
     showInlineError("#claim-error", err.message);
     toast(err.message, true);
@@ -1940,8 +2433,7 @@ $("#verify-form").addEventListener("submit", async e => {
     });
     $("#verify-dialog").close();
     toast("Ownership verification submitted.");
-    await loadRequests();
-    await refreshDashboard();
+    await Promise.all([loadRequests(), refreshUnreadBadge()]);
   } catch (err) {
     showInlineError("#verify-error", err.message);
     toast(err.message, true);
@@ -1950,15 +2442,16 @@ $("#verify-form").addEventListener("submit", async e => {
   }
 });
 
-// Notification click & Recent Activity click handlers
-$("#notifications-list").addEventListener("click", async e => {
+$("#stat-points-card")?.addEventListener("click", openPointsHistoryModal);
+
+// Notifications dropdown & Notification Centre handlers
+async function onNotificationContainerClick(e) {
   e.stopPropagation();
   const markBtn = e.target.closest(".mark-read-btn");
   if (markBtn) {
     try {
       await api(`/api/notifications/${markBtn.dataset.id}/read`, { method: "PUT" });
-      await loadNotifications();
-      await refreshDashboard();
+      await Promise.all([refreshUnreadBadge(), loadNotificationsDropdown(), loadNotificationCentre()]);
     } catch (err) {
       toast(err.message, true);
     }
@@ -1966,24 +2459,31 @@ $("#notifications-list").addEventListener("click", async e => {
   }
   const card = e.target.closest("[data-notif-id]");
   if (card) handleNotificationClick(card);
-});
+}
 
-$("#recent-activity").addEventListener("click", e => {
-  const card = e.target.closest("[data-notif-id]");
-  if (card) handleNotificationClick(card);
-});
+$("#notifications-dropdown-list")?.addEventListener("click", onNotificationContainerClick);
+$("#notifications-list")?.addEventListener("click", onNotificationContainerClick);
+$("#recent-activity")?.addEventListener("click", onNotificationContainerClick);
 
-$("#read-all-btn").addEventListener("click", async e => {
+$$("[data-notif-filter]").forEach(btn => btn.addEventListener("click", () => {
+  notifFilter = btn.dataset.notifFilter;
+  $$("[data-notif-filter]").forEach(b => b.classList.toggle("active", b === btn));
+  renderNotificationGroups();
+}));
+
+async function handleMarkAllRead(e) {
   e.stopPropagation();
   try {
     await api("/api/notifications/read-all", { method: "PUT" });
     toast("All notifications marked as read.");
-    await loadNotifications();
-    await refreshDashboard();
+    await Promise.all([refreshUnreadBadge(), loadNotificationsDropdown(), loadNotificationCentre()]);
   } catch (err) {
     toast(err.message, true);
   }
-});
+}
+
+$("#read-all-btn")?.addEventListener("click", handleMarkAllRead);
+$("#notif-center-read-all-btn")?.addEventListener("click", handleMarkAllRead);
 
 $("#browser-notif-btn")?.addEventListener("click", async () => {
   if (!("Notification" in window)) return;
@@ -2005,7 +2505,7 @@ $("#browser-notif-btn")?.addEventListener("click", async () => {
   updateBrowserNotifUi();
 });
 
-// Profile updates & Avatar upload
+// Profile updates & Settings
 $("#avatar-file-input").addEventListener("change", async e => {
   const input = e.currentTarget;
   const file = input.files?.[0];
@@ -2071,7 +2571,6 @@ $("#profile-form").addEventListener("submit", async e => {
   }
 });
 
-// Settings: Change Password, Appearance, Notification Preferences, Delete Account
 $("#password-form").addEventListener("submit", async e => {
   e.preventDefault();
   showInlineError("#password-error", "");
@@ -2177,6 +2676,7 @@ $("#delete-account-form").addEventListener("submit", async e => {
   }
 });
 
+// QR dialog handlers
 $("#qr-regenerate-btn").addEventListener("click", () => {
   if (activeQrRequestId) openQrShowModal(activeQrRequestId);
 });
@@ -2199,6 +2699,7 @@ $("#install-app-btn").addEventListener("click", async () => {
   updateInstallCard();
 });
 
+// Initialize
 registerServiceWorker();
 applyTheme();
 setupSelects();
@@ -2206,9 +2707,11 @@ updateInstallCard();
 updateBrowserNotifUi();
 if (getToken()) showApp(); else showAuth();
 dismissSplash();
+
 window.addEventListener("beforeunload", () => {
   stopQrScanner();
   stopQrCountdown();
+  if (pollTimer) clearInterval(pollTimer);
   objectUrls.forEach(URL.revokeObjectURL);
   Object.values(previewUrls).forEach(u => { if (u) URL.revokeObjectURL(u); });
 });

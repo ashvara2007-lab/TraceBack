@@ -264,7 +264,7 @@ public class ItemRequestService {
         ItemRequest saved = itemRequestRepository.save(request);
 
         if (verified) {
-            notificationService.createNotification(
+            notifyRequestEvent(
                     request.getClaimantId(),
                     "Ownership Verified",
                     "The finder has verified your ownership details. Your request can now be considered for acceptance.",
@@ -272,7 +272,7 @@ public class ItemRequestService {
                     request.getId()
             );
         } else {
-            notificationService.createNotification(
+            notifyRequestEvent(
                     request.getClaimantId(),
                     "Ownership Verification Failed",
                     "The finder could not verify your ownership details."
@@ -338,7 +338,7 @@ public class ItemRequestService {
                 other.setStatus(RequestStatus.REJECTED);
                 other.setUpdatedAt(now);
 
-                notificationService.createNotification(
+                notifyRequestEvent(
                         other.getClaimantId(),
                         "Claim Request Closed",
                         "Another claim request for this found item was accepted.",
@@ -352,7 +352,7 @@ public class ItemRequestService {
 
         ItemRequest saved = itemRequestRepository.save(request);
 
-        notificationService.createNotification(
+        notifyRequestEvent(
                 request.getClaimantId(),
                 "Claim Request Accepted",
                 "The finder has accepted your claim request. You can now coordinate the item handover.",
@@ -380,7 +380,7 @@ public class ItemRequestService {
 
         ItemRequest saved = itemRequestRepository.save(request);
 
-        notificationService.createNotification(
+        notifyRequestEvent(
                 request.getClaimantId(),
                 "Claim Request Rejected",
                 "The finder has rejected your claim request.",

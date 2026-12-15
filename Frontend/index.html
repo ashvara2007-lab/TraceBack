@@ -3,133 +3,190 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#3b82f6">
+  <meta name="theme-color" content="#2563EB">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="TraceBack">
-  <title>TraceBack | Campus Lost & Found</title>
+  <title>TraceBack — Campus Lost &amp; Found</title>
   <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/favicon.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="app-splash" class="app-splash" aria-hidden="true">
-    <div class="brand-mark splash-mark">T</div>
+    <svg class="brand-mark-svg" style="width:44px;height:44px" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect width="64" height="64" rx="16" fill="#2563EB"/>
+      <rect x="14" y="14" width="24" height="24" rx="6" fill="#EFF6FF"/>
+      <circle cx="26" cy="26" r="5" fill="#2563EB"/>
+      <circle cx="40" cy="40" r="11" fill="#FFFFFF" stroke="#1E40AF" stroke-width="2.5"/>
+      <circle cx="40" cy="40" r="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.5"/>
+      <path d="M48 48L54 54" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+    </svg>
     <span class="splash-label">TraceBack</span>
   </div>
-  <div id="toast" class="toast" role="status"></div>
 
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ================= AUTHENTICATION VIEW (PRIMARY ENTRY SCREEN) ================= -->
   <main id="auth-view" class="auth-layout">
     <section class="auth-visual">
-      <div class="brand brand-light"><span class="brand-mark">T</span><span>TraceBack</span></div>
+      <div class="brand">
+        <svg class="brand-mark-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect width="64" height="64" rx="16" fill="#2563EB"/>
+          <rect x="14" y="14" width="24" height="24" rx="6" fill="#EFF6FF"/>
+          <circle cx="26" cy="26" r="5" fill="#2563EB"/>
+          <circle cx="40" cy="40" r="11" fill="#FFFFFF" stroke="#1E40AF" stroke-width="2.5"/>
+          <circle cx="40" cy="40" r="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.5"/>
+          <path d="M48 48L54 54" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+        <span>TraceBack</span>
+      </div>
+
       <div class="auth-hero">
-        <span class="eyebrow">CAMPUS LOST & FOUND</span>
-        <h1>Lost something?<br><em>Find your way back.</em></h1>
-        <p>A smarter, safer way to reconnect students with the belongings that matter.</p>
+        <span class="section-label" style="color:#93C5FD">Campus Lost &amp; Found</span>
+        <h1>Find your way back to lost campus belongings.</h1>
+        <p>Report missing or found items, receive match alerts, verify ownership privately, and complete QR-verified returns.</p>
         <div class="auth-points">
-          <div><span>01</span> Report lost or found belongings</div>
-          <div><span>02</span> Discover possible item matches</div>
-          <div><span>03</span> Verify ownership and coordinate returns</div>
+          <div class="auth-point"><span>1</span> Report lost or found campus belongings</div>
+          <div class="auth-point"><span>2</span> Get smart match alerts automatically</div>
+          <div class="auth-point"><span>3</span> Verify ownership &amp; confirm via QR code</div>
         </div>
       </div>
-      <div class="visual-footer">A connected campus starts with looking out for each other.</div>
+
+      <div style="color:#94A3B8;font-size:12.5px">Private phone protection · Protected GridFS item photos</div>
     </section>
+
     <section class="auth-panel">
       <div class="auth-box">
-        <div class="brand brand-dark"><span class="brand-mark">T</span><span>TraceBack</span></div>
-        <div class="auth-tabs">
-          <button class="auth-tab active" data-auth-tab="login">Sign in</button>
-          <button class="auth-tab" data-auth-tab="register">Create account</button>
+        <div class="auth-mobile-brand">
+          <div class="brand">
+            <svg class="brand-mark-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <rect width="64" height="64" rx="16" fill="#2563EB"/>
+              <rect x="14" y="14" width="24" height="24" rx="6" fill="#EFF6FF"/>
+              <circle cx="26" cy="26" r="5" fill="#2563EB"/>
+              <circle cx="40" cy="40" r="11" fill="#FFFFFF" stroke="#1E40AF" stroke-width="2.5"/>
+              <circle cx="40" cy="40" r="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.5"/>
+              <path d="M48 48L54 54" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <span>TraceBack</span>
+          </div>
+          <span class="auth-campus-pill">Campus Lost &amp; Found</span>
         </div>
-        <form id="login-form" class="auth-form">
-          <h2>Welcome back</h2><p class="muted">Sign in to continue to your campus space.</p>
-          <label>Email address or mobile number<input name="identifier" type="text" placeholder="you@college.edu or +919876543210" required></label>
+
+        <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button type="button" class="auth-tab active" data-auth-tab="login">Sign in</button>
+          <button type="button" class="auth-tab" data-auth-tab="register">Create account</button>
+        </div>
+
+        <form id="login-form" class="auth-form" novalidate>
+          <h2>Sign in</h2>
+          <p class="muted" style="margin-bottom:16px;font-size:13px">Access campus Lost &amp; Found reports and match alerts.</p>
+          <label>Email or mobile number
+            <input name="identifier" type="text" autocomplete="username" placeholder="you@college.edu or +919876543210" required>
+          </label>
           <label>Password
             <div class="password-wrap">
-              <input name="password" type="password" placeholder="Enter your password" required>
+              <input name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
               <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
             </div>
           </label>
           <p id="login-error" class="form-error hidden"></p>
-          <button class="btn btn-primary btn-wide" type="submit">Sign in <span>→</span></button>
+          <button class="btn btn-primary btn-wide" type="submit">Sign in</button>
         </form>
-        <form id="register-form" class="auth-form hidden">
-          <h2>Create your account</h2><p class="muted">Join your campus Lost & Found community.</p>
-          <label>Full name<input name="name" type="text" minlength="2" maxlength="100" placeholder="Your name" required></label>
-          <label>Email address<input name="email" type="email" placeholder="you@college.edu" required></label>
-          <label>Mobile number<input name="phoneNumber" type="tel" placeholder="+919876543210" pattern="\+?[1-9][0-9]{7,14}" required></label>
+
+        <form id="register-form" class="auth-form hidden" novalidate>
+          <h2>Create account</h2>
+          <p class="muted" style="margin-bottom:16px;font-size:13px">Register with your student email and mobile number.</p>
+          <label>Full name
+            <input name="name" type="text" autocomplete="name" minlength="2" maxlength="100" placeholder="Alex Morgan" required>
+          </label>
+          <label>Email address
+            <input name="email" type="email" autocomplete="email" placeholder="you@college.edu" required>
+          </label>
+          <label>Mobile number
+            <input name="phoneNumber" type="tel" autocomplete="tel" placeholder="+919876543210" pattern="\+?[1-9][0-9]{7,14}" required>
+            <span class="field-hint">Kept private; shared only after an accepted claim.</span>
+          </label>
           <label>Password
             <div class="password-wrap">
-              <input name="password" type="password" minlength="6" maxlength="72" placeholder="At least 6 characters" required>
+              <input name="password" type="password" autocomplete="new-password" minlength="6" maxlength="72" placeholder="At least 6 characters" required>
               <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
             </div>
           </label>
           <label>Confirm password
             <div class="password-wrap">
-              <input name="confirmPassword" type="password" minlength="6" maxlength="72" placeholder="Re-enter your password" required>
+              <input name="confirmPassword" type="password" autocomplete="new-password" minlength="6" maxlength="72" placeholder="Re-enter your password" required>
               <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
             </div>
           </label>
           <p id="register-error" class="form-error hidden"></p>
-          <button class="btn btn-primary btn-wide" type="submit">Create account <span>→</span></button>
+          <button class="btn btn-primary btn-wide" type="submit">Create account</button>
         </form>
+
         <div id="google-auth-wrap" class="google-auth-wrap hidden">
           <div class="auth-divider"><span>or continue with</span></div>
           <div id="google-gsi-btn" class="google-btn-slot"></div>
         </div>
-        <p class="auth-note">Your contact details stay private until a claim is accepted.</p>
+
+        <p class="auth-note">Phone numbers stay hidden until ownership verification succeeds.</p>
       </div>
     </section>
   </main>
 
+  <!-- ================= AUTHENTICATED APPLICATION ================= -->
   <div id="app-view" class="app-shell hidden">
-    <aside class="sidebar" id="sidebar">
-      <a class="brand brand-dark sidebar-brand" href="#"><span class="brand-mark">T</span><span>TraceBack</span></a>
-      <div class="side-label">WORKSPACE</div>
-      <nav class="side-nav">
-        <button class="nav-link active" data-page="dashboard"><span>⌂</span> Overview</button>
-        <button class="nav-link" data-page="lost"><span>⌕</span> Lost items</button>
-        <button class="nav-link" data-page="found"><span>◇</span> Found items</button>
-        <button class="nav-link" data-page="matches"><span>✦</span> Matches <b id="matches-badge" class="nav-badge hidden">0</b></button>
-        <button class="nav-link" data-page="requests"><span>⇄</span> My requests</button>
-      </nav>
-      <div class="sidebar-bottom">
-        <div class="user-mini">
-          <div class="avatar" id="user-avatar">U</div>
-          <div><strong id="sidebar-name">Student</strong><small id="sidebar-email"> </small></div>
-        </div>
-      </div>
-    </aside>
+    <header class="app-header">
+      <div class="app-header-inner">
+        <a class="brand" href="#" data-page="dashboard">
+          <svg class="brand-mark-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect width="64" height="64" rx="16" fill="#2563EB"/>
+            <rect x="14" y="14" width="24" height="24" rx="6" fill="#EFF6FF"/>
+            <circle cx="26" cy="26" r="5" fill="#2563EB"/>
+            <circle cx="40" cy="40" r="11" fill="#FFFFFF" stroke="#1E40AF" stroke-width="2.5"/>
+            <circle cx="40" cy="40" r="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.5"/>
+            <path d="M48 48L54 54" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+          </svg>
+          <span>TraceBack</span>
+        </a>
 
-    <main class="main-area">
-      <header class="topbar">
-        <button id="menu-toggle" class="icon-btn mobile-menu" aria-label="Toggle menu">☰</button>
-        <div><div class="topbar-kicker">CAMPUS COMMUNITY</div><div class="topbar-title" id="page-heading">Overview</div></div>
-        <div class="topbar-actions">
-          <div class="dropdown-wrap">
-            <button id="notif-bell-btn" class="icon-btn bell-btn" aria-label="Notifications" aria-expanded="false">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-              <b id="notification-badge" class="bell-badge hidden">0</b>
-            </button>
-            <div id="notif-dropdown" class="dropdown-panel notif-panel hidden" role="region" aria-label="Notifications">
-              <div class="dropdown-head">
-                <strong>Notifications</strong>
-                <button type="button" class="text-btn" id="read-all-btn">Mark all read</button>
-              </div>
-              <div id="notifications-list" class="notif-scroll"><div class="empty-state">No notifications yet.</div></div>
-            </div>
-          </div>
+        <nav class="top-nav-links" aria-label="Main navigation">
+          <button type="button" class="nav-link active" data-page="dashboard">Home</button>
+          <button type="button" class="nav-link" data-page="browse">Browse Items</button>
+          <button type="button" class="nav-link" data-page="report">Report Item</button>
+          <button type="button" class="nav-link" data-page="activity">My Activity <b id="matches-badge" class="nav-badge hidden">0</b></button>
+          <button type="button" class="nav-link" data-page="notifications">Notifications</button>
+        </nav>
 
-          <button id="settings-nav-btn" class="icon-btn" data-page="settings" aria-label="Settings" title="Settings">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <div class="header-utilities">
+          <button type="button" id="header-search-btn" class="icon-btn" aria-label="Search campus items" title="Search campus items">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           </button>
 
           <div class="dropdown-wrap">
-            <button id="profile-menu-btn" class="avatar-btn" aria-label="Account menu" aria-expanded="false">
+            <button type="button" id="notif-bell-btn" class="icon-btn" aria-label="Notifications" aria-expanded="false" title="Notifications">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <b id="notification-badge" class="bell-badge hidden">0</b>
+            </button>
+            <div id="notif-dropdown" class="dropdown-panel notif-panel hidden" role="region" aria-label="Recent notifications">
+              <div class="dropdown-head">
+                <strong style="font-size:13.5px">Notifications</strong>
+                <button type="button" class="text-btn" id="read-all-btn">Mark all read</button>
+              </div>
+              <div id="notifications-dropdown-list" class="notif-scroll"><div class="empty-state">No notifications yet.</div></div>
+              <div class="dropdown-foot">
+                <button type="button" class="text-btn" id="view-all-notifs-btn">View all notifications →</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="dropdown-wrap">
+            <button type="button" id="profile-menu-btn" class="avatar-btn" aria-label="Account menu" aria-expanded="false">
               <div class="avatar avatar-small" id="top-avatar">U</div>
             </button>
             <div id="profile-dropdown" class="dropdown-panel account-panel hidden" role="menu">
@@ -137,335 +194,621 @@
                 <strong id="menu-user-name">Student</strong>
                 <small id="menu-user-email" class="muted"></small>
               </div>
-              <button type="button" class="menu-item" id="menu-profile-btn">My Profile</button>
-              <button type="button" class="menu-item" id="menu-settings-btn">Settings</button>
+              <button type="button" class="menu-item" id="menu-profile-btn">Profile &amp; Settings</button>
+              <button type="button" class="menu-item" id="menu-matches-btn">Matches &amp; Claims</button>
               <div class="menu-divider"></div>
               <button type="button" class="menu-item danger" id="logout-btn">Sign Out</button>
             </div>
           </div>
         </div>
-      </header>
+      </div>
+    </header>
 
-      <div class="content">
-        <section class="page active" id="page-dashboard">
-          <div class="welcome-row">
+    <main class="app-main">
+      <!-- 1. COMPACT MOBILE-FIRST HOME PAGE (NO RECENT LISTINGS OR STAT CLUTTER) -->
+      <section class="page active" id="page-dashboard">
+        <div class="welcome-header">
+          <div>
+            <h1 id="welcome-heading">Good morning, <span id="welcome-name">there</span>.</h1>
+            <p class="muted">Report a missing item, register something found, or check matches.</p>
+          </div>
+        </div>
+
+        <!-- Two prominent one-handed actions -->
+        <div class="primary-action-pair" role="group" aria-label="Primary actions">
+          <button type="button" class="action-tile action-tile-primary" id="qa-lost">
+            <span class="action-tile-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            </span>
             <div>
-              <div class="eyebrow">YOUR CAMPUS, CONNECTED</div>
-              <h1>Welcome back, <span id="welcome-name">there</span>.</h1>
-              <p class="muted">Here’s what’s happening in your campus community.</p>
+              <strong>I Lost Something</strong>
+              <span>File a lost report</span>
             </div>
-          </div>
-
-          <div id="welcome-back-banner" class="welcome-banner hidden" role="status">
+          </button>
+          <button type="button" class="action-tile" id="qa-found">
+            <span class="action-tile-icon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+            </span>
             <div>
-              <strong id="welcome-banner-title">Welcome back!</strong>
-              <p id="welcome-banner-text" class="muted" style="margin:2px 0 0;font-size:12px"></p>
+              <strong>I Found Something</strong>
+              <span>Help return an item</span>
             </div>
-            <div class="welcome-banner-actions">
-              <button type="button" class="btn btn-primary" id="welcome-banner-review-btn">Review updates</button>
-              <button type="button" class="btn btn-secondary" id="welcome-banner-dismiss-btn">Dismiss</button>
+          </button>
+        </div>
+
+        <div id="welcome-back-banner" class="alert-banner hidden" role="status">
+          <div>
+            <strong id="welcome-banner-title">You have unread alerts</strong>
+            <p id="welcome-banner-text" class="muted" style="margin:2px 0 0;font-size:13px"></p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-primary btn-sm" id="welcome-banner-review-btn">Open Notifications</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="welcome-banner-dismiss-btn">Dismiss</button>
+          </div>
+        </div>
+
+        <div id="complete-profile-banner" class="alert-banner warning-banner hidden" role="status">
+          <div>
+            <strong>Add your mobile number</strong>
+            <p class="muted" style="margin:2px 0 0;font-size:13px">Add a phone number in Profile so matched participants can coordinate handovers once a claim is accepted.</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button type="button" class="btn btn-primary btn-sm" id="complete-profile-go-btn">Update profile</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="complete-profile-dismiss-btn">Later</button>
+          </div>
+        </div>
+
+        <div id="onboarding-card" class="onboarding-card hidden" role="region" aria-label="Quick guide">
+          <div class="onboarding-top">
+            <div>
+              <span class="section-label">Quick Guide</span>
+              <h3>How TraceBack works</h3>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="dismiss-onboarding-btn">Got it</button>
+          </div>
+          <div class="onboarding-steps">
+            <div class="onboarding-step">
+              <strong>1. Report clearly</strong>
+              <span>Include brand, location, date, and unique marks.</span>
+            </div>
+            <div class="onboarding-step">
+              <strong>2. Match alerts</strong>
+              <span>Get notified when a matching found item arrives.</span>
+            </div>
+            <div class="onboarding-step">
+              <strong>3. Verify &amp; scan QR</strong>
+              <span>Confirm ownership and scan a single-use QR at handover.</span>
             </div>
           </div>
+        </div>
 
-          <div id="onboarding-card" class="onboarding-card hidden">
-            <div class="onboarding-head">
-              <div>
-                <span class="eyebrow">FIRST-TIME GUIDE</span>
-                <h2>How TraceBack works on campus</h2>
-              </div>
-              <button type="button" class="icon-btn" id="dismiss-onboarding-btn" aria-label="Dismiss guide">×</button>
-            </div>
-            <div class="onboarding-steps">
-              <div class="onboarding-step"><strong>1. Report</strong><span>Post a lost report or found item (+5 pts) with brand, unique marks, and photo.</span></div>
-              <div class="onboarding-step"><strong>2. Match & Verify</strong><span>Review smart hybrid match suggestions and confirm ownership privately.</span></div>
-              <div class="onboarding-step"><strong>3. Meet & Scan QR</strong><span>Schedule a safe campus meetup and verify return via single-use QR (+25 pts).</span></div>
-            </div>
+        <!-- Compact Search & Discover -->
+        <section class="home-search-card" aria-label="Search campus listings">
+          <form id="home-search-form" class="home-search-form">
+            <input id="home-search-input" type="search" placeholder="Search for phones, wallets, ID cards, bags..." aria-label="Search lost and found items">
+            <select id="home-category-select" aria-label="Filter by category"><option value="">All categories</option></select>
+            <button type="submit" class="btn btn-primary">Search</button>
+          </form>
+          <div class="search-suggestions">
+            <span>Popular:</span>
+            <button type="button" class="suggestion-chip" data-quick-search="Phone">Phone</button>
+            <button type="button" class="suggestion-chip" data-quick-search="ID card">ID card</button>
+            <button type="button" class="suggestion-chip" data-quick-search="Wallet">Wallet</button>
+            <button type="button" class="suggestion-chip" data-quick-search="Keys">Keys</button>
+            <button type="button" class="suggestion-chip" data-quick-search="Earphones">Earphones</button>
+            <button type="button" class="suggestion-chip" data-quick-search="Bottle">Bottle</button>
           </div>
-
-          <div class="stat-grid stat-grid-5">
-            <article class="stat-card stat-link" data-page="lost"><div class="stat-icon blue">⌕</div><span>Active Lost Reports</span><strong id="stat-lost">—</strong><small>Open lost reports</small></article>
-            <article class="stat-card stat-link" data-page="found"><div class="stat-icon teal">◇</div><span>Active Found Reports</span><strong id="stat-found">—</strong><small>Available found items</small></article>
-            <article class="stat-card stat-link" data-page="matches"><div class="stat-icon violet">✦</div><span>Potential Matches</span><strong id="stat-matches">—</strong><small>Matches for your reports</small></article>
-            <article class="stat-card stat-link" data-page="requests"><div class="stat-icon amber">⇄</div><span>Pending Requests</span><strong id="stat-pending">—</strong><small>Awaiting verification or action</small></article>
-            <article class="stat-card stat-link" id="stat-points-card"><div class="stat-icon gold">★</div><span>Points Earned</span><strong id="stat-points">—</strong><small>Community contribution score</small></article>
-          </div>
-
-          <div class="quick-actions quick-actions-4">
-            <div><span class="eyebrow">QUICK ACTIONS</span><h2>Jump right in</h2><p class="muted">Report an item or check your active matches and claims.</p></div>
-            <button class="quick-action" id="qa-lost"><span>＋</span><strong>Report Lost Item</strong><small>Tell the campus what you’re missing.</small></button>
-            <button class="quick-action" id="qa-found"><span>◇</span><strong>Report Found Item</strong><small>Earn +5 pts helping return an item.</small></button>
-            <button class="quick-action" data-page="matches"><span>✦</span><strong>View Matches</strong><small>Inspect potential matches & photos.</small></button>
-            <button class="quick-action" data-page="requests"><span>⇄</span><strong>View My Requests</strong><small>Review claims and confirmations.</small></button>
-          </div>
-
-          <div class="section-heading" style="margin-top:34px">
-            <div><h2>Recent Activity</h2><p class="muted">Latest match, verification, and return updates.</p></div>
-          </div>
-          <div id="recent-activity" class="stack-list"><div class="empty-state">Loading recent activity…</div></div>
         </section>
 
-        <section class="page" id="page-lost">
-          <div class="page-intro"><div><div class="eyebrow">LOST PROPERTY</div><h1>Lost items</h1><p class="muted">Browse active reports or tell the community what you have lost.</p></div><button class="btn btn-primary" id="show-lost-form">＋ Report lost item</button></div>
-          <form id="lost-form" class="form-card hidden">
-            <div class="form-title"><div><h2>Report a lost item</h2><p class="muted">Fields marked * are required. Specific details improve matching accuracy.</p></div><button type="button" class="icon-btn close-form" data-close="lost-form">×</button></div>
-            <div class="form-grid">
-              <label>Item name *<input name="title" required placeholder="e.g. OnePlus wireless neckband or blue flask"></label>
-              <label>Category *<select name="category" required></select></label>
-              <label>Brand (optional)<input name="brand" maxlength="80" placeholder="e.g. OnePlus, Apple, Wildcraft, Milton"></label>
-              <label>Last seen location *<select name="location" required></select></label>
-              <label>Date lost *<input name="date" type="date" required></label>
-              <label>Distinguishing features (optional)<input name="distinguishingFeatures" maxlength="160" placeholder="e.g. Red accent button, small dent at base, sticker inside"></label>
-              <label class="full">Description *<textarea name="description" required rows="3" placeholder="Describe colour, model, contents, or where around the area it was lost…"></textarea></label>
-              <div class="full">
-                <label style="margin-bottom:8px">Photo (optional, max 5 MB)<input name="image" id="lost-image-input" type="file" accept="image/*"></label>
-                <div id="lost-image-preview" class="upload-preview hidden"></div>
-              </div>
+        <!-- Potential Matches (shown when matches exist) -->
+        <section id="home-matches-section" class="home-section hidden">
+          <div class="section-header-row">
+            <div>
+              <span class="section-label">Suggested Matches</span>
+              <h2>Potential matches for your reports</h2>
             </div>
-            <div id="lost-upload-progress" class="upload-progress hidden"><div class="upload-progress-track"><div class="upload-progress-fill"></div></div><small class="muted">Uploading…</small></div>
-            <button class="btn btn-primary" type="submit">Submit lost report</button>
-          </form>
+            <button type="button" class="text-btn" id="home-all-matches-btn">All matches →</button>
+          </div>
+          <div id="home-matches-grid" class="item-grid"></div>
+        </section>
+
+        <!-- Pending Requests & Handovers (shown when active requests need attention) -->
+        <section id="home-pending-requests-section" class="home-section hidden">
+          <div class="section-header-row">
+            <div>
+              <span class="section-label">Pending Requests</span>
+              <h2>Active claims &amp; handovers</h2>
+            </div>
+            <button type="button" class="text-btn" id="home-all-claims-btn">All claims →</button>
+          </div>
+          <div id="home-pending-requests-list" class="stack-list"></div>
+        </section>
+
+        <!-- Category Navigation -->
+        <section class="home-section">
+          <div class="section-header-row">
+            <div>
+              <span class="section-label">Categories</span>
+              <h2>Browse by category</h2>
+            </div>
+            <button type="button" class="text-btn" data-page="browse">Browse directory →</button>
+          </div>
+          <div id="home-categories-grid" class="category-grid"></div>
+        </section>
+      </section>
+
+      <!-- 2. BROWSE ITEMS PAGE -->
+      <section class="page" id="page-browse">
+        <div class="page-intro">
+          <div>
+            <span class="section-label">Directory</span>
+            <h1>Browse items</h1>
+            <p class="muted">Search active lost reports and found belongings across campus.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" data-page="report">+ Report item</button>
+        </div>
+
+        <div class="segmented-tabs" role="tablist" aria-label="Listing filter tabs">
+          <button type="button" class="seg-tab active" id="browse-tab-all" data-browse-tab="all">All items</button>
+          <button type="button" class="seg-tab" id="browse-tab-lost" data-browse-tab="lost">Lost items</button>
+          <button type="button" class="seg-tab" id="browse-tab-found" data-browse-tab="found">Found items</button>
+        </div>
+
+        <!-- Lost filter & list -->
+        <div id="lost-browse-panel">
           <div class="filter-bar">
             <div class="filter-row">
-              <input id="lost-search" class="search-input" placeholder="Search name, brand, description, location, ref…">
+              <input id="lost-search" class="search-input" type="search" placeholder="Search lost items by keyword, brand, location…">
               <select id="lost-category" class="filter-select"><option value="">All categories</option></select>
-              <select id="lost-sort" class="filter-select filter-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select>
-              <button type="button" class="btn btn-secondary filter-toggle-btn" data-adv-target="lost-advanced-filters">Filters</button>
+              <select id="lost-sort" class="filter-select"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select>
+              <button type="button" class="btn btn-secondary btn-sm filter-toggle-btn" data-adv-target="lost-advanced-filters">More filters</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="lost-clear-filters">Clear filters</button>
             </div>
             <div id="lost-advanced-filters" class="adv-filters hidden">
               <select id="lost-location-filter" class="filter-select"><option value="">All locations</option></select>
               <select id="lost-status-filter" class="filter-select"><option value="">All statuses</option><option value="OPEN">Open</option><option value="MATCHED">Matched</option></select>
               <label class="date-filter-field"><span>From</span><input id="lost-date-from" type="date"></label>
               <label class="date-filter-field"><span>To</span><input id="lost-date-to" type="date"></label>
-              <button type="button" class="btn btn-secondary" id="lost-clear-filters">Reset</button>
             </div>
           </div>
+          <div class="section-header-row">
+            <h3 id="lost-section-label">Lost Reports</h3>
+            <small id="lost-count-label" class="muted"></small>
+          </div>
           <div id="lost-list" class="item-grid"></div>
-        </section>
+          <div id="lost-pagination" class="pagination-row hidden"></div>
+        </div>
 
-        <section class="page" id="page-found">
-          <div class="page-intro"><div><div class="eyebrow">FOUND PROPERTY</div><h1>Found items</h1><p class="muted">Browse active belongings found around campus or register an item you found.</p></div><button class="btn btn-primary" id="show-found-form">＋ Register found item</button></div>
-          <form id="found-form" class="form-card hidden">
-            <div class="form-title"><div><h2>Register a found item</h2><p class="muted">Fields marked * are required. Earn +5 points for helping return an item.</p></div><button type="button" class="icon-btn close-form" data-close="found-form">×</button></div>
-            <div class="form-grid">
-              <label>Item name *<input name="title" required placeholder="e.g. Black wireless earphones or stainless flask"></label>
-              <label>Category *<select name="category" required></select></label>
-              <label>Brand (optional)<input name="brand" maxlength="80" placeholder="e.g. Sony, Boat, Puma, Casio"></label>
-              <label>Found location *<select name="location" required></select></label>
-              <label>Date found *<input name="date" type="date" required></label>
-              <label>Visible condition / marks (optional)<input name="distinguishingFeatures" maxlength="160" placeholder="e.g. Scratched lid, black lanyard attached"></label>
-              <label class="full">Description *<textarea name="description" required rows="3" placeholder="Describe the item without revealing hidden proof so claimants can verify ownership…"></textarea></label>
-              <div class="full">
-                <label style="margin-bottom:8px">Photo * (required, max 5 MB — supports phone camera & gallery)<input name="image" id="found-image-input" type="file" accept="image/*" required></label>
-                <div id="found-image-preview" class="upload-preview hidden"></div>
-              </div>
-            </div>
-            <div id="found-upload-progress" class="upload-progress hidden"><div class="upload-progress-track"><div class="upload-progress-fill"></div></div><small class="muted">Uploading…</small></div>
-            <button class="btn btn-primary" type="submit">Submit found item</button>
-          </form>
+        <!-- Found filter & list -->
+        <div id="found-browse-panel" style="margin-top:24px">
           <div class="filter-bar">
             <div class="filter-row">
-              <input id="found-search" class="search-input" placeholder="Search name, brand, description, location, ref…">
+              <input id="found-search" class="search-input" type="search" placeholder="Search found items by keyword, brand, location…">
               <select id="found-category" class="filter-select"><option value="">All categories</option></select>
-              <select id="found-sort" class="filter-select filter-sort"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select>
-              <button type="button" class="btn btn-secondary filter-toggle-btn" data-adv-target="found-advanced-filters">Filters</button>
+              <select id="found-sort" class="filter-select"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select>
+              <button type="button" class="btn btn-secondary btn-sm filter-toggle-btn" data-adv-target="found-advanced-filters">More filters</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="found-clear-filters">Clear filters</button>
             </div>
             <div id="found-advanced-filters" class="adv-filters hidden">
               <select id="found-location-filter" class="filter-select"><option value="">All locations</option></select>
               <select id="found-status-filter" class="filter-select"><option value="">All statuses</option><option value="AVAILABLE">Available</option><option value="CLAIMED">Claimed</option></select>
               <label class="date-filter-field"><span>From</span><input id="found-date-from" type="date"></label>
               <label class="date-filter-field"><span>To</span><input id="found-date-to" type="date"></label>
-              <button type="button" class="btn btn-secondary" id="found-clear-filters">Reset</button>
             </div>
           </div>
+          <div class="section-header-row">
+            <h3 id="found-section-label">Found Items</h3>
+            <small id="found-count-label" class="muted"></small>
+          </div>
           <div id="found-list" class="item-grid"></div>
-        </section>
+          <div id="found-pagination" class="pagination-row hidden"></div>
+        </div>
+      </section>
 
-        <section class="page" id="page-matches">
-          <div class="page-intro"><div><div class="eyebrow">SMART MATCHING</div><h1>Matches</h1><p class="muted">Potential suggestions ranked by name, brand, description, category, location, and date.</p></div><button class="btn btn-secondary" id="refresh-matches-btn">↻ Refresh matches</button></div>
-          <div class="filter-row">
-            <input id="matches-search" class="search-input" placeholder="Search matched items…">
-            <select id="matches-report-filter" class="filter-select"><option value="">All lost reports</option></select>
-            <select id="matches-confidence-filter" class="filter-select"><option value="">All confidence levels</option><option value="HIGH">High confidence</option><option value="MEDIUM">Medium confidence</option><option value="LOW">Low confidence</option></select>
+      <!-- 3. REPORT ITEM PAGE (6 STRUCTURED SECTIONS) -->
+      <section class="page" id="page-report">
+        <div class="page-intro">
+          <div>
+            <span class="section-label">New Report</span>
+            <h1>Report a campus item</h1>
+            <p class="muted">Clear details improve smart matching accuracy across campus.</p>
+          </div>
+        </div>
+
+        <div class="segmented-tabs" role="tablist" aria-label="Report type">
+          <button type="button" class="seg-tab active" data-report-kind="lost">I Lost Something</button>
+          <button type="button" class="seg-tab" data-report-kind="found">I Found Something (+5 pts)</button>
+        </div>
+
+        <form id="lost-form" class="form-card" novalidate>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-num">1</span> Basic item information</div>
+            <label>Item name <span style="color:var(--danger)">*</span>
+              <input name="title" required maxlength="120" placeholder="e.g. OnePlus wireless neckband or blue flask">
+            </label>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-num">2</span> Item category and brand</div>
+            <div class="form-grid">
+              <label>Category <span style="color:var(--danger)">*</span><select name="category" required></select></label>
+              <label>Brand (optional)<input name="brand" maxlength="80" placeholder="e.g. OnePlus, Apple, Wildcraft, Milton"></label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-num">3</span> Location and date</div>
+            <div class="form-grid">
+              <label>Last seen location <span style="color:var(--danger)">*</span><select name="location" required></select></label>
+              <label>Date lost <span style="color:var(--danger)">*</span><input name="date" type="date" required></label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-num">4</span> Detailed description</div>
+            <label>Description <span style="color:var(--danger)">*</span>
+              <textarea name="description" required rows="3" maxlength="800" placeholder="Describe color, model, contents, case/cover, or exact spot where last seen…"></textarea>
+              <span id="lost-desc-counter" class="char-counter">0 / 800</span>
+            </label>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-num">5</span> Distinguishing features</div>
+            <label>Unique marks or identifiers (optional)
+              <input name="distinguishingFeatures" maxlength="160" placeholder="e.g. Red accent button, dent near base, sticker inside">
+            </label>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-num">6</span> Image upload (optional)</div>
+            <div id="lost-dropzone" class="dropzone">
+              <p class="muted" style="margin-bottom:8px;font-size:13px">Choose a reference photo from gallery or camera (max 5 MB).</p>
+              <input name="image" id="lost-image-input" type="file" accept="image/*">
+            </div>
+            <div id="lost-image-preview" class="upload-preview hidden"></div>
+            <div id="lost-upload-progress" class="upload-progress hidden"><div class="upload-progress-track"><div class="upload-progress-fill"></div></div><small class="muted">Uploading…</small></div>
+          </div>
+
+          <button class="btn btn-primary btn-wide btn-lg" type="submit" style="margin-top:18px">Submit lost report</button>
+        </form>
+
+        <form id="found-form" class="form-card hidden" novalidate>
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-num">1</span> Basic item information</div>
+            <label>Item name <span style="color:var(--danger)">*</span>
+              <input name="title" required maxlength="120" placeholder="e.g. Black wireless earphones or stainless water bottle">
+            </label>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-num">2</span> Item category and brand</div>
+            <div class="form-grid">
+              <label>Category <span style="color:var(--danger)">*</span><select name="category" required></select></label>
+              <label>Brand (optional)<input name="brand" maxlength="80" placeholder="e.g. Sony, Boat, Puma, Casio"></label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-num">3</span> Location and date</div>
+            <div class="form-grid">
+              <label>Found location <span style="color:var(--danger)">*</span><select name="location" required></select></label>
+              <label>Date found <span style="color:var(--danger)">*</span><input name="date" type="date" required></label>
+            </div>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-num">4</span> Detailed description</div>
+            <label>Description <span style="color:var(--danger)">*</span>
+              <textarea name="description" required rows="3" maxlength="800" placeholder="Describe the appearance clearly while keeping secret contents or private serials withheld for verification…"></textarea>
+              <span id="found-desc-counter" class="char-counter">0 / 800</span>
+            </label>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-num">5</span> Distinguishing features</div>
+            <label>Visible condition / marks (optional)
+              <input name="distinguishingFeatures" maxlength="160" placeholder="e.g. Scratched lid, black lanyard attached">
+            </label>
+          </div>
+
+          <div class="form-section">
+            <div class="form-section-title"><span class="form-section-num">6</span> Image upload <span style="color:var(--danger)">*</span> (required)</div>
+            <div id="found-dropzone" class="dropzone">
+              <p class="muted" style="margin-bottom:8px;font-size:13px">Take a clear photo or pick from gallery (max 5 MB). Protected for matched claimants only.</p>
+              <input name="image" id="found-image-input" type="file" accept="image/*" required>
+            </div>
+            <div id="found-image-preview" class="upload-preview hidden"></div>
+            <div id="found-upload-progress" class="upload-progress hidden"><div class="upload-progress-track"><div class="upload-progress-fill"></div></div><small class="muted">Uploading…</small></div>
+          </div>
+
+          <button class="btn btn-primary btn-wide btn-lg" type="submit" style="margin-top:18px">Submit found item</button>
+        </form>
+      </section>
+
+      <!-- 4. MY ACTIVITY PAGE (MATCHES, CLAIMS & HANDOVERS, STATS & POINTS) -->
+      <section class="page" id="page-activity">
+        <div class="page-intro">
+          <div>
+            <span class="section-label">My Activity</span>
+            <h1>Matches, claims &amp; handovers</h1>
+            <p class="muted">Review match suggestions, verify claims, schedule meetups, and check your points.</p>
+          </div>
+        </div>
+
+        <div class="segmented-tabs" role="tablist" aria-label="Activity sections">
+          <button type="button" class="seg-tab active" data-activity-tab="matches">Matches</button>
+          <button type="button" class="seg-tab" data-activity-tab="claims">Claims &amp; Handovers</button>
+          <button type="button" class="seg-tab" data-activity-tab="stats">Stats &amp; Points</button>
+        </div>
+
+        <!-- Matches Tab -->
+        <div id="activity-matches-panel">
+          <div class="alert-banner" style="margin-bottom:14px">
+            <div>
+              <strong>Match suggestions require ownership verification</strong>
+              <p class="muted" style="margin:2px 0 0;font-size:12.5px">High scores are suggestions only. View details and submit proof so the finder can verify ownership.</p>
+            </div>
+          </div>
+          <div class="filter-bar">
+            <div class="filter-row">
+              <input id="matches-search" class="search-input" type="search" placeholder="Search matched items…">
+              <select id="matches-report-filter" class="filter-select"><option value="">All open lost reports</option></select>
+              <select id="matches-confidence-filter" class="filter-select"><option value="">All confidence</option><option value="HIGH">High confidence</option><option value="MEDIUM">Medium confidence</option><option value="LOW">Low confidence</option></select>
+              <button type="button" class="btn btn-secondary btn-sm" id="refresh-matches-btn">↻ Refresh</button>
+            </div>
           </div>
           <div id="matches-list" class="item-grid"></div>
-        </section>
+        </div>
 
-        <section class="page" id="page-requests">
-          <div class="page-intro"><div><div class="eyebrow">CLAIM MANAGEMENT</div><h1>My requests</h1><p class="muted">Track claims you sent and requests received for your found items.</p></div></div>
-          <div class="request-tabs"><button class="request-tab active" data-request-tab="sent">Requests sent</button><button class="request-tab" data-request-tab="received">Requests received</button></div>
+        <!-- Claims Tab -->
+        <div id="activity-claims-panel" class="hidden">
+          <div class="segmented-tabs" role="tablist" aria-label="Claims filter">
+            <button type="button" class="seg-tab active" data-request-tab="sent">Claims I sent</button>
+            <button type="button" class="seg-tab" data-request-tab="received">Claims I received</button>
+          </div>
           <div id="requests-list" class="stack-list"></div>
-        </section>
+        </div>
 
-        <section class="page" id="page-profile">
-          <div class="page-intro"><div><div class="eyebrow">YOUR ACCOUNT</div><h1>My Profile</h1><p class="muted">Your personal details, campus profile, and contribution points.</p></div></div>
-          <div class="profile-grid">
-            <div class="profile-card">
+        <!-- Stats & Points Tab -->
+        <div id="activity-stats-panel" class="hidden">
+          <div class="stat-grid-5">
+            <article class="stat-card" data-page="browse"><span>Active Lost</span><strong id="stat-lost">—</strong><small class="muted">Campus wide</small></article>
+            <article class="stat-card" data-page="browse"><span>Active Found</span><strong id="stat-found">—</strong><small class="muted">Available</small></article>
+            <article class="stat-card" data-activity-jump="matches"><span>Matches</span><strong id="stat-matches">—</strong><small class="muted">For your reports</small></article>
+            <article class="stat-card" data-activity-jump="claims"><span>Pending Claims</span><strong id="stat-pending">—</strong><small class="muted">Awaiting action</small></article>
+            <article class="stat-card" id="stat-points-card"><span>Points Earned</span><strong id="stat-points">—</strong><small class="muted">View points ledger</small></article>
+          </div>
+          <h3 style="margin-bottom:10px">Recent activity log</h3>
+          <div id="recent-activity" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- 5. DEDICATED NOTIFICATION CENTRE -->
+      <section class="page" id="page-notifications">
+        <div class="page-intro">
+          <div>
+            <span class="section-label">Notification Centre</span>
+            <h1>Notifications</h1>
+            <p class="muted">Match alerts, claim requests, ownership checks, handover meetups, and returns.</p>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" id="notif-center-read-all-btn">Mark all as read</button>
+        </div>
+
+        <div class="segmented-tabs" role="tablist" aria-label="Notification filter">
+          <button type="button" class="seg-tab active" data-notif-filter="all">All</button>
+          <button type="button" class="seg-tab" data-notif-filter="unread">Unread</button>
+          <button type="button" class="seg-tab" data-notif-filter="read">Read</button>
+          <button type="button" class="seg-tab" data-notif-filter="matches">Matches</button>
+          <button type="button" class="seg-tab" data-notif-filter="claims">Claims</button>
+          <button type="button" class="seg-tab" data-notif-filter="verification">Verification</button>
+          <button type="button" class="seg-tab" data-notif-filter="handover">Handovers</button>
+          <button type="button" class="seg-tab" data-notif-filter="returns">Returns</button>
+        </div>
+
+        <div id="notifications-list" class="notif-groups"></div>
+      </section>
+
+      <!-- 6. UNIFIED ACCOUNT & PROFILE PAGE -->
+      <section class="page" id="page-profile">
+        <div class="page-intro">
+          <div>
+            <span class="section-label">Account &amp; Settings</span>
+            <h1>Profile &amp; Preferences</h1>
+            <p class="muted">Manage your personal info, privacy, theme, notification settings, and security.</p>
+          </div>
+        </div>
+
+        <div class="profile-layout">
+          <div class="profile-stack">
+            <div class="card">
               <div class="profile-head">
                 <div class="avatar avatar-large" id="profile-avatar">U</div>
-                <div style="flex:1">
-                  <h2 id="profile-name">Student</h2>
-                  <p class="muted" id="profile-email" style="margin-bottom:2px"></p>
+                <div style="flex:1;min-width:0">
+                  <h2 id="profile-name" style="font-size:17px;margin-bottom:2px">Student</h2>
+                  <p class="muted" id="profile-email" style="margin-bottom:2px;font-size:13px;overflow-wrap:anywhere"></p>
                   <small class="muted" id="profile-created"></small>
                 </div>
-                <div class="points-pill"><strong id="profile-points">0</strong><span>pts</span></div>
+                <div class="points-pill" title="Contribution points">
+                  <strong id="profile-points">0</strong>
+                  <span>pts</span>
+                </div>
               </div>
 
               <div class="avatar-upload-row">
-                <label class="btn btn-secondary" style="margin:0;display:inline-flex">
-                  Upload photo
+                <label class="btn btn-secondary btn-sm" style="margin:0;display:inline-flex">
+                  Upload avatar
                   <input id="avatar-file-input" type="file" accept="image/*" class="hidden">
                 </label>
-                <button type="button" id="remove-avatar-btn" class="btn btn-secondary hidden">Remove photo</button>
+                <button type="button" id="remove-avatar-btn" class="btn btn-secondary btn-sm hidden">Remove photo</button>
               </div>
 
-              <form id="profile-form" style="max-width:none">
+              <form id="profile-form" novalidate>
                 <div class="form-grid">
                   <label>Full name<input name="name" type="text" minlength="2" maxlength="100" required placeholder="Your full name"></label>
                   <label>Email address<input name="email" type="email" disabled></label>
-                  <label>Mobile number<input name="phoneNumber" type="tel" placeholder="+919876543210" pattern="\+?[1-9][0-9]{7,14}"></label>
-                  <label>Student / Campus ID<input name="studentId" type="text" maxlength="50" placeholder="Optional ID"></label>
-                  <label>Department<input name="department" type="text" list="department-options" maxlength="100" placeholder="Select or type department"></label>
-                  <label>Academic year<input name="academicYear" type="text" list="year-options" maxlength="50" placeholder="Select or type year"></label>
+                  <label>Phone number<input name="phoneNumber" type="tel" placeholder="+919876543210" pattern="\+?[1-9][0-9]{7,14}"></label>
+                  <label>Student / Campus ID<input name="studentId" type="text" maxlength="50" placeholder="Optional campus ID"></label>
+                  <label>Department<input name="department" type="text" list="department-options" maxlength="100" placeholder="Select or enter department"></label>
+                  <label>Academic year<input name="academicYear" type="text" list="year-options" maxlength="50" placeholder="Select or enter year"></label>
                 </div>
                 <datalist id="department-options"></datalist>
                 <datalist id="year-options"></datalist>
-                <p class="helper">Your mobile number and campus details are private. Contact details are shared with the other participant only after a claim request is accepted.</p>
                 <p id="profile-error" class="form-error hidden"></p>
-                <button class="btn btn-primary" type="submit">Save profile</button>
+                <button class="btn btn-primary btn-wide" type="submit">Save profile changes</button>
               </form>
             </div>
 
-            <div class="profile-card">
-              <div class="form-title"><div><h2>Contribution Points</h2><p class="muted">Earn points by finding and returning campus belongings.</p></div></div>
-              <div class="summary-box" style="margin-bottom:16px">
-                <strong>How points work</strong>
-                <span>+5 pts for reporting a found item · +25 pts when the found item is returned to its rightful owner (after both handover and receipt confirmations). Reporting or recovering a lost item earns 0 pts.</span>
+            <div class="card-subtle">
+              <h3>Privacy &amp; Contact Protection</h3>
+              <p class="muted" style="margin:4px 0 0;font-size:13px">Phone numbers are never displayed publicly. Contact numbers are shared only after a claim request is verified and accepted.</p>
+            </div>
+
+            <div class="card">
+              <div class="section-header-row" style="margin-bottom:8px">
+                <h3>Contribution Points History</h3>
+                <span class="badge badge-primary">+5 Found · +25 Return</span>
               </div>
+              <p class="muted" style="font-size:12.5px;margin-bottom:10px">Points reward helpful finders (0 pts for reporting/recovering a lost item).</p>
               <div id="profile-points-history" class="stack-list"></div>
             </div>
           </div>
-        </section>
 
-        <section class="page" id="page-settings">
-          <div class="page-intro"><div><div class="eyebrow">PREFERENCES & SECURITY</div><h1>Settings</h1><p class="muted">Manage account security, appearance, notifications, and account deletion.</p></div></div>
-          <div class="settings-grid">
-            <div class="profile-card">
-              <div class="form-title"><div><h2>Account Security</h2><p class="muted">Change your password.</p></div></div>
-              <form id="password-form" style="max-width:none">
-                <label>Current password
-                  <div class="password-wrap">
-                    <input name="currentPassword" type="password" required placeholder="Enter current password">
-                    <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
-                  </div>
+          <div class="profile-stack">
+            <div class="card">
+              <h3>Appearance &amp; Notifications</h3>
+              <p class="muted" style="font-size:13px;margin:4px 0 12px">Theme preference persists on this browser.</p>
+              <div class="theme-options" id="theme-selector" style="margin-bottom:14px">
+                <button type="button" class="theme-btn" data-theme-value="light">Light</button>
+                <button type="button" class="theme-btn" data-theme-value="dark">Dark</button>
+                <button type="button" class="theme-btn" data-theme-value="system">System</button>
+              </div>
+              <form id="preferences-form">
+                <label class="switch-row">
+                  <span><strong>Match alerts</strong><small class="muted">Notify when a found item matches your lost report</small></span>
+                  <input type="checkbox" name="matchNotificationsEnabled" checked>
                 </label>
-                <label>New password
-                  <div class="password-wrap">
-                    <input name="newPassword" type="password" minlength="6" maxlength="72" required placeholder="At least 6 characters">
-                    <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
-                  </div>
+                <label class="switch-row">
+                  <span><strong>Claim &amp; handover updates</strong><small class="muted">Notify on claim reviews, schedules, and returns</small></span>
+                  <input type="checkbox" name="requestNotificationsEnabled" checked>
                 </label>
-                <label>Confirm new password
-                  <div class="password-wrap">
-                    <input name="confirmPassword" type="password" minlength="6" maxlength="72" required placeholder="Re-enter new password">
-                    <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
-                  </div>
-                </label>
-                <p id="password-error" class="form-error hidden"></p>
-                <button class="btn btn-primary" type="submit">Update password</button>
+                <div style="margin-top:12px">
+                  <button class="btn btn-secondary btn-sm btn-wide" type="submit">Save notification preferences</button>
+                </div>
               </form>
+              <div class="browser-notif-row">
+                <div>
+                  <strong style="font-size:13px;display:block">Browser push notifications (optional)</strong>
+                  <small id="browser-notif-status" class="muted">Requires browser permission. In-app alerts always stay active.</small>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="browser-notif-btn">Enable</button>
+              </div>
             </div>
 
-            <div class="settings-col">
-              <div class="profile-card">
-                <div class="form-title"><div><h2>Appearance</h2><p class="muted">Choose your preferred interface theme.</p></div></div>
-                <div class="theme-options" id="theme-selector">
-                  <button type="button" class="theme-btn" data-theme-value="light">Light</button>
-                  <button type="button" class="theme-btn" data-theme-value="dark">Dark</button>
-                  <button type="button" class="theme-btn" data-theme-value="system">System default</button>
-                </div>
-              </div>
+            <div class="card hidden" id="install-app-card">
+              <h3>Install TraceBack PWA</h3>
+              <p id="install-app-hint" class="muted" style="font-size:13px;margin:4px 0 10px"></p>
+              <button type="button" id="install-app-btn" class="btn btn-primary btn-sm hidden">Install app</button>
+            </div>
 
-              <div class="profile-card">
-                <div class="form-title"><div><h2>Notification Preferences</h2><p class="muted">Choose which in-app alerts you want to receive.</p></div></div>
-                <form id="preferences-form" style="max-width:none">
-                  <label class="switch-row">
-                    <span><strong>Match alerts</strong><small class="muted">Notify when a found item matches your lost report</small></span>
-                    <input type="checkbox" name="matchNotificationsEnabled" checked>
+            <div class="card">
+              <h3>Account Security</h3>
+              <div id="google-security-note" class="google-security-box hidden" style="margin-top:10px">
+                <strong>Authentication Provider: Google Sign-In</strong>
+                <p style="margin:4px 0 0">Your password and security are managed through your Google Account.</p>
+              </div>
+              <div id="password-security-wrap" style="margin-top:6px">
+                <p class="muted" style="font-size:13px;margin-bottom:12px">Update your local TraceBack account password.</p>
+                <form id="password-form" novalidate>
+                  <label>Current password
+                    <div class="password-wrap">
+                      <input name="currentPassword" type="password" required placeholder="Enter current password">
+                      <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
+                    </div>
                   </label>
-                  <label class="switch-row">
-                    <span><strong>Claim & return updates</strong><small class="muted">Notify on claim requests, verifications, and handovers</small></span>
-                    <input type="checkbox" name="requestNotificationsEnabled" checked>
+                  <label>New password
+                    <div class="password-wrap">
+                      <input name="newPassword" type="password" minlength="6" maxlength="72" required placeholder="At least 6 characters">
+                      <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
+                    </div>
                   </label>
-                  <button class="btn btn-secondary" type="submit">Save preferences</button>
+                  <label>Confirm new password
+                    <div class="password-wrap">
+                      <input name="confirmPassword" type="password" minlength="6" maxlength="72" required placeholder="Re-enter new password">
+                      <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
+                    </div>
+                  </label>
+                  <p id="password-error" class="form-error hidden"></p>
+                  <button class="btn btn-primary btn-wide" type="submit">Update password</button>
                 </form>
-                <div class="browser-notif-row">
-                  <div>
-                    <strong style="font-size:12px;display:block">Browser push alerts</strong>
-                    <small id="browser-notif-status" class="muted">Show browser notifications when the app detects new updates.</small>
-                  </div>
-                  <button type="button" class="btn btn-secondary" id="browser-notif-btn">Enable</button>
-                </div>
               </div>
+            </div>
 
-              <div class="profile-card">
-                <div class="form-title"><div><h2>Privacy & Account Info</h2><p class="muted">Signed in as <span id="settings-account-email">—</span></p></div></div>
-                <p class="helper" style="margin:0">Your mobile number and campus details remain private. Contact numbers are shared only between verified participants of an accepted claim.</p>
-              </div>
-
-              <div class="profile-card hidden" id="install-app-card">
-                <div class="form-title"><div><h2>Install TraceBack App</h2><p class="muted">Add TraceBack to your home screen or desktop for standalone access.</p></div></div>
-                <p id="install-app-hint" class="helper" style="margin:0 0 12px"></p>
-                <button type="button" id="install-app-btn" class="btn btn-primary hidden">Install app</button>
-              </div>
-
-              <div class="profile-card danger-card">
-                <div class="form-title"><div><h2>Delete Account</h2><p class="muted">Permanently remove your TraceBack account and personal profile data.</p></div></div>
-                <p class="helper" style="margin:0 0 14px">Active open reports, unreturned items, pending requests, notifications, and points history will be permanently deleted. Completed return records needed for other users' history are anonymized.</p>
-                <button type="button" id="open-delete-account-btn" class="btn btn-danger">Delete account</button>
-              </div>
+            <div class="card danger-card">
+              <h3>Delete Account</h3>
+              <p class="muted" style="font-size:13px;margin:4px 0 12px">Permanently delete your account, active reports, unreturned items, and notifications.</p>
+              <button type="button" id="open-delete-account-btn" class="btn btn-danger btn-sm btn-wide">Delete account</button>
             </div>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
     </main>
 
+    <!-- MOBILE BOTTOM NAVIGATION -->
     <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Primary mobile navigation">
-      <button type="button" class="bottom-nav-link active" data-page="dashboard"><span>⌂</span><small>Overview</small></button>
-      <button type="button" class="bottom-nav-link" data-page="lost"><span>⌕</span><small>Lost</small></button>
-      <button type="button" class="bottom-nav-link" data-page="found"><span>◇</span><small>Found</small></button>
-      <button type="button" class="bottom-nav-link" data-page="matches"><span>✦</span><small>Matches</small><b id="mobile-matches-badge" class="bottom-badge hidden">0</b></button>
-      <button type="button" class="bottom-nav-link" data-page="requests"><span>⇄</span><small>Requests</small></button>
+      <button type="button" class="bottom-nav-link active" data-page="dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <small>Home</small>
+      </button>
+      <button type="button" class="bottom-nav-link" data-page="browse">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <small>Browse</small>
+      </button>
+      <button type="button" class="bottom-nav-link" data-page="report">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+        <small>Report</small>
+      </button>
+      <button type="button" class="bottom-nav-link" data-page="activity">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+        <small>Activity</small>
+        <b id="mobile-matches-badge" class="bottom-badge hidden">0</b>
+      </button>
+      <button type="button" class="bottom-nav-link" data-page="notifications">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <small>Alerts</small>
+        <b id="mobile-notif-badge" class="bottom-badge hidden">0</b>
+      </button>
     </nav>
   </div>
 
+  <!-- ================= MODALS ================= -->
   <dialog id="claim-dialog" class="modal">
     <form id="claim-form" method="dialog" novalidate>
-      <div class="form-title"><div><span class="eyebrow">CLAIM ITEM</span><h2>Request this item</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="claim-dialog" aria-label="Close">×</button></div>
-      <div id="claim-found-summary" class="summary-box"></div>
-      <label>Your lost report<select name="lostReportId" required><option value="">Loading your open lost reports…</option></select></label>
-      <div id="claim-lost-summary" class="summary-box hidden"></div>
+      <div class="form-title"><div><span class="section-label">Claim Item</span><h2>Submit ownership proof</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="claim-dialog" aria-label="Close">×</button></div>
+      <div id="claim-found-summary" class="summary-box" style="margin-bottom:12px"></div>
+      <label>Your open lost report <span style="color:var(--danger)">*</span><select name="lostReportId" required><option value="">Loading your open lost reports…</option></select></label>
+      <div id="claim-lost-summary" class="summary-box hidden" style="margin-bottom:12px"></div>
       <input type="hidden" name="foundItemId">
-      <label>Explain how you can identify this item<textarea name="ownershipDetails" rows="4" minlength="10" maxlength="1000" required placeholder="Mention unique marks, contents, serial info, purchase details or other identifying proof (at least 10 characters)…"></textarea></label>
+      <label>Explain how you can identify this item <span style="color:var(--danger)">*</span><textarea name="ownershipDetails" rows="4" minlength="10" maxlength="1000" required placeholder="Mention unique marks, contents, serial info, or proof (min 10 chars)…"></textarea></label>
       <p id="claim-error" class="form-error hidden"></p>
       <button class="btn btn-primary btn-wide" id="claim-submit-btn" type="submit">Send claim request</button>
     </form>
   </dialog>
 
   <dialog id="item-detail-dialog" class="modal modal-wide">
-    <div class="form-title"><div><span class="eyebrow" id="item-detail-kicker">ITEM DETAILS</span><h2 id="item-detail-title">Item</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="item-detail-dialog" aria-label="Close">×</button></div>
+    <div class="form-title"><div><span class="section-label" id="item-detail-kicker">Item Details</span><h2 id="item-detail-title">Item</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="item-detail-dialog" aria-label="Close">×</button></div>
     <div id="item-detail-body"></div>
   </dialog>
 
   <dialog id="verify-dialog" class="modal">
     <form id="verify-form" novalidate>
-      <div class="form-title"><div><span class="eyebrow">OWNERSHIP VERIFICATION</span><h2>Verify claimant details</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="verify-dialog" aria-label="Close">×</button></div>
-      <div id="verify-summary" class="summary-box"></div>
+      <div class="form-title"><div><span class="section-label">Ownership Verification</span><h2>Verify claimant proof</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="verify-dialog" aria-label="Close">×</button></div>
+      <div id="verify-summary" class="summary-box" style="margin-bottom:12px"></div>
       <input type="hidden" name="requestId">
-      <label>Verification decision
+      <label>Verification decision <span style="color:var(--danger)">*</span>
         <select name="verified" required>
           <option value="">Choose decision…</option>
-          <option value="true">Verified — details match my found item</option>
-          <option value="false">Failed — details do not match (rejects request)</option>
+          <option value="true">Verified — details match the item I found</option>
+          <option value="false">Failed — details do not match (rejects claim)</option>
         </select>
       </label>
       <label>Verification remarks (optional)<textarea name="remarks" rows="3" maxlength="500" placeholder="Add notes explaining your decision…"></textarea></label>
@@ -475,21 +818,21 @@
   </dialog>
 
   <dialog id="request-detail-dialog" class="modal modal-wide">
-    <div class="form-title"><div><span class="eyebrow">REQUEST DETAILS</span><h2 id="request-detail-title">Claim Request</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="request-detail-dialog" aria-label="Close">×</button></div>
+    <div class="form-title"><div><span class="section-label">Claim &amp; Handover</span><h2 id="request-detail-title">Claim Request</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="request-detail-dialog" aria-label="Close">×</button></div>
     <div id="request-detail-body"></div>
   </dialog>
 
   <dialog id="points-history-dialog" class="modal modal-wide">
-    <div class="form-title"><div><span class="eyebrow">CONTRIBUTION SCORE</span><h2>Points History</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="points-history-dialog" aria-label="Close">×</button></div>
+    <div class="form-title"><div><span class="section-label">Contribution Ledger</span><h2>Points History</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="points-history-dialog" aria-label="Close">×</button></div>
     <div id="points-dialog-body"></div>
   </dialog>
 
   <dialog id="delete-account-dialog" class="modal">
     <form id="delete-account-form" novalidate>
-      <div class="form-title"><div><span class="eyebrow" style="color:var(--red)">PERMANENT ACTION</span><h2>Delete your account</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="delete-account-dialog" aria-label="Close">×</button></div>
-      <div class="summary-box" style="margin-bottom:4px">
+      <div class="form-title"><div><span class="section-label" style="color:var(--danger)">Permanent Action</span><h2>Delete your account</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="delete-account-dialog" aria-label="Close">×</button></div>
+      <div class="summary-box" style="margin-bottom:12px">
         <strong>This action cannot be undone.</strong>
-        <span>Your profile, mobile number, active reports, unreturned items, pending requests, points, and notifications will be permanently deleted. Completed return history is anonymized to preserve other users' records.</span>
+        <span>Your profile, phone number, active reports, unreturned items, pending requests, points, and notifications will be permanently deleted.</span>
       </div>
       <label>Type <strong>DELETE</strong> to confirm<input name="confirmText" type="text" required placeholder="DELETE"></label>
       <label>Enter your current password
@@ -504,34 +847,34 @@
   </dialog>
 
   <dialog id="qr-show-dialog" class="modal">
-    <div class="form-title"><div><span class="eyebrow">IN-PERSON HANDOVER</span><h2>Show Handover QR</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="qr-show-dialog" aria-label="Close">×</button></div>
-    <p class="muted" style="font-size:12px;margin-bottom:12px">Ask the claimant to scan this single-use QR code with their phone camera to verify handover and complete the return.</p>
+    <div class="form-title"><div><span class="section-label">In-Person Handover</span><h2>Show Handover QR</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="qr-show-dialog" aria-label="Close">×</button></div>
+    <p class="muted" style="font-size:13px;margin-bottom:12px">Ask the claimant to scan this single-use QR code with their rear camera to confirm receipt.</p>
     <div class="qr-stage">
       <div id="qr-canvas-box" class="qr-canvas-box" aria-label="Handover QR code"></div>
       <div id="qr-countdown" class="qr-countdown">Generating QR code…</div>
-      <code id="qr-payload-text" class="qr-code-text"></code>
+      <code id="qr-payload-text" class="qr-code-text mono"></code>
     </div>
     <p id="qr-show-error" class="form-error hidden"></p>
     <button type="button" id="qr-regenerate-btn" class="btn btn-secondary btn-wide" style="margin-top:12px">↻ Generate fresh QR code</button>
   </dialog>
 
   <dialog id="qr-scan-dialog" class="modal">
-    <div class="form-title"><div><span class="eyebrow">VERIFY RECEIPT</span><h2>Scan Handover QR</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="qr-scan-dialog" aria-label="Close">×</button></div>
-    <p class="muted" style="font-size:12px;margin-bottom:10px">Point your rear camera at the finder's QR code to confirm you received the item.</p>
+    <div class="form-title"><div><span class="section-label">Verify Receipt</span><h2>Scan Handover QR</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="qr-scan-dialog" aria-label="Close">×</button></div>
+    <p class="muted" style="font-size:13px;margin-bottom:10px">Point your rear camera at the finder’s QR code to confirm receipt.</p>
     <div id="qr-reader" class="qr-reader-box"></div>
-    <p id="qr-scan-status" class="helper" style="margin:10px 0 8px">Requesting camera permission…</p>
+    <p id="qr-scan-status" class="muted" style="font-size:12.5px;margin:10px 0 8px">Requesting camera permission…</p>
     <p id="qr-scan-error" class="form-error hidden"></p>
-    <div class="qr-scan-actions">
-      <button type="button" id="qr-retry-camera-btn" class="btn btn-secondary hidden">Retry camera</button>
+    <div style="margin-bottom:8px">
+      <button type="button" id="qr-retry-camera-btn" class="btn btn-secondary btn-sm hidden">Retry camera</button>
     </div>
     <form id="qr-manual-form" class="qr-manual-form" novalidate>
-      <label style="margin-bottom:8px">Or paste handover code<input name="qrPayload" type="text" placeholder="TRACEBACK_QR:..." autocomplete="off"></label>
+      <label style="margin-bottom:8px">Or enter handover code manually<input name="qrPayload" type="text" placeholder="TRACEBACK_QR:..." autocomplete="off"></label>
       <button type="submit" id="qr-manual-submit-btn" class="btn btn-primary btn-wide">Verify handover code</button>
     </form>
   </dialog>
 
   <dialog id="confirm-dialog" class="modal">
-    <div class="form-title"><div><span class="eyebrow" id="confirm-kicker">CONFIRM ACTION</span><h2 id="confirm-title">Are you sure?</h2></div><button type="button" class="icon-btn" id="confirm-close-btn" aria-label="Close">×</button></div>
+    <div class="form-title"><div><span class="section-label" id="confirm-kicker">Confirm Action</span><h2 id="confirm-title">Are you sure?</h2></div><button type="button" class="icon-btn" id="confirm-close-btn" aria-label="Close">×</button></div>
     <p id="confirm-message" class="muted" style="margin-bottom:16px"></p>
     <div style="display:flex;gap:10px;justify-content:flex-end">
       <button type="button" class="btn btn-secondary" id="confirm-cancel-btn">Cancel</button>

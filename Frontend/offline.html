@@ -3,41 +3,72 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#3b82f6">
+  <meta name="theme-color" content="#2563EB">
   <title>Offline | TraceBack</title>
   <style>
-    :root { --bg:#f4f7fb; --surface:#fff; --text:#172033; --muted:#758198; --line:#e6ebf2; --blue:#3b82f6; }
-    @media (prefers-color-scheme: dark) {
-      :root { --bg:#0d1422; --surface:#131d2f; --text:#e6edf7; --muted:#9aa9c1; --line:#22314c; }
+    :root {
+      --background: #F8FAFC;
+      --surface: #FFFFFF;
+      --text-primary: #0F172A;
+      --text-secondary: #64748B;
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --primary-soft: #EFF6FF;
+      --border: #E2E8F0;
     }
     * { box-sizing: border-box; }
     body {
-      margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px;
-      background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background-color: var(--background);
+      color: var(--text-primary);
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
     }
     .card {
-      width: min(420px, 100%); background: var(--surface); border: 1px solid var(--line);
-      border-radius: 16px; padding: 32px 26px; text-align: center;
-      box-shadow: 0 12px 35px rgba(18, 35, 64, 0.08);
+      width: min(420px, 100%);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 32px 28px;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06);
     }
-    .mark {
-      width: 48px; height: 48px; margin: 0 auto 18px; border-radius: 14px;
-      background: var(--blue); color: #fff; font-weight: 800; font-size: 24px;
-      display: grid; place-items: center;
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 16px;
     }
-    h1 { font-size: 22px; margin: 0 0 8px; }
-    p { font-size: 14px; color: var(--muted); line-height: 1.6; margin: 0 0 22px; }
+    h1 { font-size: 22px; font-weight: 700; margin: 0 0 8px; letter-spacing: -0.02em; }
+    p { font-size: 14px; color: var(--text-secondary); line-height: 1.6; margin: 0 0 24px; }
     button {
-      width: 100%; min-height: 44px; border: 0; border-radius: 10px;
-      background: var(--blue); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;
+      width: 100%;
+      min-height: 44px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #FFFFFF;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 150ms ease;
     }
+    button:hover { background: var(--primary-hover); }
   </style>
 </head>
 <body>
   <main class="card">
-    <div class="mark">T</div>
-    <h1>You're offline</h1>
-    <p>TraceBack needs a network connection to sync lost reports, matches, images, and handover QR codes. Check your connection and try again.</p>
+    <span class="badge">Offline Mode</span>
+    <h1>You’re currently offline</h1>
+    <p>TraceBack needs an active connection to load live campus listings, match suggestions, protected photos, and QR handovers.</p>
     <button type="button" onclick="window.location.reload()">Try again</button>
   </main>
 </body>

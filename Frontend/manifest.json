@@ -1,13 +1,13 @@
 {
   "name": "TraceBack — Campus Lost & Found",
   "short_name": "TraceBack",
-  "description": "Report lost or found campus belongings, discover matches, verify ownership, and complete QR-verified returns.",
+  "description": "Report lost or found campus belongings, discover smart matches, verify ownership, and complete QR-verified returns.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f4f7fb",
-  "theme_color": "#3b82f6",
+  "background_color": "#F8FAFC",
+  "theme_color": "#2563EB",
   "categories": ["education", "utilities", "social"],
   "icons": [
     {
