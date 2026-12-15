@@ -1,4 +1,4 @@
-const CACHE_NAME = "traceback-shell-v5";
+const CACHE_NAME = "traceback-shell-v6";
 const SHELL_ASSETS = [
   "./",
   "./index.html",
@@ -11,6 +11,8 @@ const SHELL_ASSETS = [
   "./js/app.js",
   "./vendor/html5-qrcode.min.js",
   "./vendor/qrcode.min.js",
+  "./assets/auth-campus.jpg",
+  "./assets/hero-campus.jpg",
   "./icons/favicon.svg",
   "./icons/icon-192.png",
   "./icons/icon-512.png",

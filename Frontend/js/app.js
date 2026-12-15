@@ -91,9 +91,8 @@ function registerServiceWorker() {
 
 function updateInstallCard() {
   const card = $("#install-app-card");
-  const btn = $("#install-app-btn");
   const hint = $("#install-app-hint");
-  if (!card || !btn || !hint) return;
+  if (!card || !hint) return;
 
   const isStandalone = window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
   if (isStandalone) {
@@ -104,14 +103,15 @@ function updateInstallCard() {
   const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
   if (deferredInstallPrompt) {
     card.classList.remove("hidden");
-    btn.classList.remove("hidden");
-    hint.textContent = "Install TraceBack on your device for quick launch and an app-like experience.";
+    card.dataset.installMode = "prompt";
+    hint.textContent = "Tap to install TraceBack on your device";
   } else if (isIos) {
     card.classList.remove("hidden");
-    btn.classList.add("hidden");
-    hint.textContent = 'In Safari, tap the Share button and choose "Add to Home Screen" to install TraceBack.';
+    card.dataset.installMode = "ios";
+    hint.textContent = 'In Safari, tap Share then "Add to Home Screen"';
   } else {
     card.classList.add("hidden");
+    delete card.dataset.installMode;
   }
 }
 
@@ -845,6 +845,7 @@ function cardMarkup(item, kind, withAction = true) {
 
   return `<article class="item-card" data-item-id="${item.id || ""}">
     <div class="item-photo" data-image-id="${canViewAuthImg ? (item.imageId || "") : ""}">
+      <span class="photo-corner-pill">${kind === "lost" ? "Lost" : "Found"}</span>
       <div class="photo-placeholder">
         ${categoryIconSvg(item.category)}
         <span>${canViewAuthImg ? "Loading photo…" : (kind === "found" ? "Photo protected until matched" : categoryLabel(item.category))}</span>
@@ -852,7 +853,6 @@ function cardMarkup(item, kind, withAction = true) {
     </div>
     <div class="item-body">
       <div class="item-meta">
-        <span class="badge ${kindBadgeCls}">${kind === "lost" ? "Lost" : "Found"}</span>
         <span class="badge badge-neutral">${categoryLabel(item.category)}</span>
         <span class="badge ${statusBadgeClass(status)}">${label(status)}</span>
       </div>
@@ -1492,7 +1492,7 @@ async function openQrShowModal(requestId) {
         text: data.qrPayload,
         width: 200,
         height: 200,
-        colorDark: "#0F172A",
+        colorDark: "#0B1220",
         colorLight: "#FFFFFF",
         correctLevel: window.QRCode.CorrectLevel.M
       });
@@ -1955,8 +1955,23 @@ async function loadProfile() {
 
     $("#profile-name").textContent = p.name || "Student";
     $("#profile-email").textContent = p.email || "";
-    $("#profile-created").textContent = p.createdAt ? `Member since ${dateLabel(p.createdAt)}` : "";
-    $("#profile-points").textContent = points?.totalPoints ?? p.totalPoints ?? 0;
+    const metaParts = [];
+    if (p.department) metaParts.push(p.department);
+    if (p.academicYear) metaParts.push(p.academicYear);
+    if (!metaParts.length && p.createdAt) metaParts.push(`Member since ${dateLabel(p.createdAt)}`);
+    const metaEl = $("#profile-meta-line");
+    if (metaEl) metaEl.textContent = metaParts.join(" · ");
+
+    const previewParts = [];
+    if (p.phoneNumber) previewParts.push(p.phoneNumber);
+    if (p.department) previewParts.push(p.department);
+    const previewEl = $("#settings-personal-preview");
+    if (previewEl) previewEl.textContent = previewParts.length ? previewParts.join(" · ") : "Add mobile number, department & year";
+
+    const ptsVal = points?.totalPoints ?? p.totalPoints ?? 0;
+    $("#profile-points").textContent = ptsVal;
+    const ptsPreview = $("#settings-points-preview");
+    if (ptsPreview) ptsPreview.textContent = `${ptsVal} pts · View transactions`;
     $("#remove-avatar-btn").classList.toggle("hidden", !p.avatarImageId);
 
     const prefsForm = $("#preferences-form");
@@ -1964,10 +1979,9 @@ async function loadProfile() {
     prefsForm.elements.requestNotificationsEnabled.checked = p.requestNotificationsEnabled !== false;
 
     const isGoogleOnly = p.hasPassword === false;
-    $("#google-security-note").classList.toggle("hidden", !isGoogleOnly);
-    $("#password-security-wrap").classList.toggle("hidden", isGoogleOnly);
+    $("#google-security-note")?.classList.toggle("hidden", !isGoogleOnly);
+    $("#open-change-password-btn")?.classList.toggle("hidden", isGoogleOnly);
 
-    renderPointsTransactions($("#profile-points-history"), points?.transactions || []);
     updateStoredUser(p);
     syncUserHeader();
   } catch (e) {
@@ -2051,6 +2065,9 @@ document.addEventListener("click", e => {
 });
 
 $$(".close-dialog").forEach(btn => btn.addEventListener("click", () => $("#" + btn.dataset.dialog)?.close()));
+$$("dialog.modal").forEach(dlg => dlg.addEventListener("click", e => {
+  if (e.target === dlg) dlg.close();
+}));
 
 // Auth interactions
 $$("[data-auth-tab]").forEach(b => b.addEventListener("click", () => switchAuthTab(b.dataset.authTab)));
@@ -2154,15 +2171,29 @@ $("#home-search-form")?.addEventListener("submit", e => {
   navigate("browse");
 });
 
-$("#open-guide-btn")?.addEventListener("click", async () => {
-  await navigate("profile");
-  const helpSection = $("#profile-help-section");
-  if (helpSection) {
-    helpSection.scrollIntoView({ behavior: "smooth", block: "start" });
-    const firstTopic = helpSection.querySelector("details.guide-accordion");
-    if (firstTopic) firstTopic.open = true;
-  }
+$("#open-guide-btn")?.addEventListener("click", () => {
+  $("#guide-dialog")?.showModal();
 });
+$("#open-guide-sheet-btn")?.addEventListener("click", () => {
+  $("#guide-dialog")?.showModal();
+});
+$("#open-edit-profile-btn")?.addEventListener("click", () => {
+  showInlineError("#profile-error", "");
+  $("#edit-profile-dialog")?.showModal();
+});
+$("#open-change-password-btn")?.addEventListener("click", () => {
+  showInlineError("#password-error", "");
+  $("#change-password-dialog")?.showModal();
+});
+$("#open-notif-prefs-btn")?.addEventListener("click", () => {
+  updateBrowserNotifUi();
+  $("#notif-prefs-dialog")?.showModal();
+});
+$("#open-privacy-sheet-btn")?.addEventListener("click", () => {
+  $("#privacy-info-dialog")?.showModal();
+});
+$("#open-points-sheet-btn")?.addEventListener("click", openPointsHistoryModal);
+$("#open-points-row-btn")?.addEventListener("click", openPointsHistoryModal);
 
 $("#qa-lost").addEventListener("click", () => { switchReportKind("lost"); navigate("report"); });
 $("#qa-found").addEventListener("click", () => { switchReportKind("found"); navigate("report"); });
@@ -2191,8 +2222,9 @@ $("#menu-matches-btn")?.addEventListener("click", () => {
   switchActivityTab("matches");
   navigate("activity");
 });
-$("#complete-profile-go-btn")?.addEventListener("click", () => {
-  navigate("profile");
+$("#complete-profile-go-btn")?.addEventListener("click", async () => {
+  await navigate("profile");
+  $("#edit-profile-dialog")?.showModal();
   $("#profile-form")?.elements?.phoneNumber?.focus();
 });
 $("#complete-profile-dismiss-btn")?.addEventListener("click", () => {
@@ -2574,6 +2606,19 @@ $("#profile-form").addEventListener("submit", async e => {
     });
     updateStoredUser(updated);
     syncUserHeader();
+    $("#profile-name").textContent = updated.name || "Student";
+    const metaParts = [];
+    if (updated.department) metaParts.push(updated.department);
+    if (updated.academicYear) metaParts.push(updated.academicYear);
+    if (!metaParts.length && updated.createdAt) metaParts.push(`Member since ${dateLabel(updated.createdAt)}`);
+    if ($("#profile-meta-line")) $("#profile-meta-line").textContent = metaParts.join(" · ");
+    const previewParts = [];
+    if (updated.phoneNumber) previewParts.push(updated.phoneNumber);
+    if (updated.department) previewParts.push(updated.department);
+    if ($("#settings-personal-preview")) {
+      $("#settings-personal-preview").textContent = previewParts.length ? previewParts.join(" · ") : "Add mobile number, department & year";
+    }
+    $("#edit-profile-dialog")?.close();
     toast("Profile updated successfully.");
   } catch (err) {
     showInlineError("#profile-error", err.message);
@@ -2603,6 +2648,7 @@ $("#password-form").addEventListener("submit", async e => {
       body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
     });
     form.reset();
+    $("#change-password-dialog")?.close();
     toast("Password updated successfully.");
   } catch (err) {
     showInlineError("#password-error", err.message);
@@ -2632,6 +2678,7 @@ $("#preferences-form").addEventListener("submit", async e => {
         requestNotificationsEnabled: form.elements.requestNotificationsEnabled.checked
       })
     });
+    $("#notif-prefs-dialog")?.close();
     toast("Notification preferences saved.");
   } catch (err) {
     toast(err.message, true);
@@ -2703,8 +2750,13 @@ $("#qr-manual-form").addEventListener("submit", e => {
   const code = new FormData(e.currentTarget).get("qrPayload");
   submitQrVerification(activeQrRequestId, code);
 });
-$("#install-app-btn").addEventListener("click", async () => {
-  if (!deferredInstallPrompt) return;
+$("#install-app-card")?.addEventListener("click", async () => {
+  if (!deferredInstallPrompt) {
+    if ($("#install-app-card")?.dataset.installMode === "ios") {
+      toast('In Safari, tap Share and choose "Add to Home Screen".');
+    }
+    return;
+  }
   deferredInstallPrompt.prompt();
   await deferredInstallPrompt.userChoice;
   deferredInstallPrompt = null;

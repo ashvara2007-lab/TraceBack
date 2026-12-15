@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#2563EB">
+  <meta name="theme-color" content="#4F46E5">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -15,78 +15,74 @@
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
   <div id="app-splash" class="app-splash" aria-hidden="true">
-    <svg class="brand-mark-svg" style="width:44px;height:44px" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-      <rect width="64" height="64" rx="16" fill="#2563EB"/>
-      <rect x="14" y="14" width="24" height="24" rx="6" fill="#EFF6FF"/>
-      <circle cx="26" cy="26" r="5" fill="#2563EB"/>
-      <circle cx="40" cy="40" r="11" fill="#FFFFFF" stroke="#1E40AF" stroke-width="2.5"/>
-      <circle cx="40" cy="40" r="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.5"/>
-      <path d="M48 48L54 54" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+    <svg class="brand-mark-svg" style="width:48px;height:48px" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect width="64" height="64" rx="18" fill="#4F46E5"/>
+      <circle cx="30" cy="28" r="13" fill="rgba(255,255,255,0.18)" stroke="#FFFFFF" stroke-width="3"/>
+      <circle cx="30" cy="28" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="2"/>
+      <path d="M39.5 37.5L50 48" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
     </svg>
     <span class="splash-label">TraceBack</span>
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-  <!-- ================= AUTHENTICATION VIEW (PRIMARY ENTRY SCREEN) ================= -->
+  <!-- ================= AUTHENTICATION VIEW ================= -->
   <main id="auth-view" class="auth-layout">
+    <!-- Desktop Visual Showcase -->
     <section class="auth-visual">
       <div class="brand">
         <svg class="brand-mark-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <rect width="64" height="64" rx="16" fill="#2563EB"/>
-          <rect x="14" y="14" width="24" height="24" rx="6" fill="#EFF6FF"/>
-          <circle cx="26" cy="26" r="5" fill="#2563EB"/>
-          <circle cx="40" cy="40" r="11" fill="#FFFFFF" stroke="#1E40AF" stroke-width="2.5"/>
-          <circle cx="40" cy="40" r="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.5"/>
-          <path d="M48 48L54 54" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+          <rect width="64" height="64" rx="18" fill="#4F46E5"/>
+          <circle cx="30" cy="28" r="13" fill="rgba(255,255,255,0.18)" stroke="#FFFFFF" stroke-width="3"/>
+          <circle cx="30" cy="28" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="2"/>
+          <path d="M39.5 37.5L50 48" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
         </svg>
         <span>TraceBack</span>
       </div>
 
       <div class="auth-hero">
-        <span class="section-label" style="color:#93C5FD">Campus Lost &amp; Found</span>
-        <h1>Find your way back to lost campus belongings.</h1>
-        <p>Report missing or found items, receive match alerts, verify ownership privately, and complete QR-verified returns.</p>
-        <div class="auth-points">
-          <div class="auth-point"><span>1</span> Report lost or found campus belongings</div>
-          <div class="auth-point"><span>2</span> Get smart match alerts automatically</div>
-          <div class="auth-point"><span>3</span> Verify ownership &amp; confirm via QR code</div>
+        <div class="auth-visual-art">
+          <img src="assets/auth-campus.jpg" alt="Campus belongings arranged with search rings">
         </div>
+        <span class="section-label" style="color:#A5B4FC;margin-top:20px">Campus Lost &amp; Found</span>
+        <h1>Find your way back to campus belongings.</h1>
+        <p>Smart matching, private ownership verification, and single-use QR handovers built for college campuses.</p>
       </div>
 
-      <div style="color:#94A3B8;font-size:12.5px">Private phone protection · Protected GridFS item photos</div>
+      <div style="color:#94A3B8;font-size:12.5px">Private mobile protection · Protected GridFS item photos</div>
     </section>
+
+    <!-- Mobile Top Visual Banner -->
+    <div class="auth-mobile-hero">
+      <img src="assets/auth-campus.jpg" alt="Campus belongings illustration">
+      <div class="auth-mobile-hero-overlay">
+        <span class="glass-pill">
+          <svg width="16" height="16" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+            <rect width="64" height="64" rx="18" fill="#4F46E5"/>
+            <circle cx="30" cy="28" r="13" stroke="#FFFFFF" stroke-width="4"/>
+            <path d="M39.5 37.5L50 48" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+          </svg>
+          TraceBack
+        </span>
+        <span class="glass-pill">Campus Lost &amp; Found</span>
+      </div>
+    </div>
 
     <section class="auth-panel">
       <div class="auth-box">
-        <div class="auth-mobile-brand">
-          <div class="brand">
-            <svg class="brand-mark-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-              <rect width="64" height="64" rx="16" fill="#2563EB"/>
-              <rect x="14" y="14" width="24" height="24" rx="6" fill="#EFF6FF"/>
-              <circle cx="26" cy="26" r="5" fill="#2563EB"/>
-              <circle cx="40" cy="40" r="11" fill="#FFFFFF" stroke="#1E40AF" stroke-width="2.5"/>
-              <circle cx="40" cy="40" r="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.5"/>
-              <path d="M48 48L54 54" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
-            </svg>
-            <span>TraceBack</span>
-          </div>
-          <span class="auth-campus-pill">Campus Lost &amp; Found</span>
-        </div>
-
         <div class="auth-tabs" role="tablist" aria-label="Authentication mode">
           <button type="button" class="auth-tab active" data-auth-tab="login">Sign in</button>
           <button type="button" class="auth-tab" data-auth-tab="register">Create account</button>
         </div>
 
         <form id="login-form" class="auth-form" novalidate>
-          <h2>Sign in</h2>
-          <p class="muted" style="margin-bottom:16px;font-size:13px">Access campus Lost &amp; Found reports and match alerts.</p>
+          <h2>Welcome back</h2>
+          <p class="muted" style="margin-bottom:16px;font-size:13px">Sign in to report belongings or check smart matches.</p>
           <label>Email or mobile number
             <input name="identifier" type="text" autocomplete="username" placeholder="you@college.edu or +919876543210" required>
           </label>
@@ -102,7 +98,7 @@
 
         <form id="register-form" class="auth-form hidden" novalidate>
           <h2>Create account</h2>
-          <p class="muted" style="margin-bottom:16px;font-size:13px">Register with your student email and mobile number.</p>
+          <p class="muted" style="margin-bottom:16px;font-size:13px">Join your campus Lost &amp; Found community.</p>
           <label>Full name
             <input name="name" type="text" autocomplete="name" minlength="2" maxlength="100" placeholder="Alex Morgan" required>
           </label>
@@ -111,7 +107,7 @@
           </label>
           <label>Mobile number
             <input name="phoneNumber" type="tel" autocomplete="tel" placeholder="+919876543210" pattern="\+?[1-9][0-9]{7,14}" required>
-            <span class="field-hint">Kept private; shared only after an accepted claim.</span>
+            <span class="field-hint">Hidden until a claim is verified and accepted.</span>
           </label>
           <label>Password
             <div class="password-wrap">
@@ -134,7 +130,7 @@
           <div id="google-gsi-btn" class="google-btn-slot"></div>
         </div>
 
-        <p class="auth-note">Phone numbers stay hidden until ownership verification succeeds.</p>
+        <p class="auth-note">Private contact protection · Protected item photographs</p>
       </div>
     </section>
   </main>
@@ -145,21 +141,19 @@
       <div class="app-header-inner">
         <a class="brand" href="#" data-page="dashboard">
           <svg class="brand-mark-svg" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-            <rect width="64" height="64" rx="16" fill="#2563EB"/>
-            <rect x="14" y="14" width="24" height="24" rx="6" fill="#EFF6FF"/>
-            <circle cx="26" cy="26" r="5" fill="#2563EB"/>
-            <circle cx="40" cy="40" r="11" fill="#FFFFFF" stroke="#1E40AF" stroke-width="2.5"/>
-            <circle cx="40" cy="40" r="5" fill="#EFF6FF" stroke="#2563EB" stroke-width="2.5"/>
-            <path d="M48 48L54 54" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+            <rect width="64" height="64" rx="18" fill="#4F46E5"/>
+            <circle cx="30" cy="28" r="13" fill="rgba(255,255,255,0.18)" stroke="#FFFFFF" stroke-width="3"/>
+            <circle cx="30" cy="28" r="5" fill="#10B981" stroke="#FFFFFF" stroke-width="2"/>
+            <path d="M39.5 37.5L50 48" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/>
           </svg>
           <span>TraceBack</span>
         </a>
 
         <nav class="top-nav-links" aria-label="Main navigation">
           <button type="button" class="nav-link active" data-page="dashboard">Home</button>
-          <button type="button" class="nav-link" data-page="browse">Browse Items</button>
-          <button type="button" class="nav-link" data-page="report">Report Item</button>
-          <button type="button" class="nav-link" data-page="activity">My Activity <b id="matches-badge" class="nav-badge hidden">0</b></button>
+          <button type="button" class="nav-link" data-page="browse">Browse</button>
+          <button type="button" class="nav-link" data-page="report">Report</button>
+          <button type="button" class="nav-link" data-page="activity">Activity <b id="matches-badge" class="nav-badge hidden">0</b></button>
           <button type="button" class="nav-link" data-page="notifications">Notifications</button>
         </nav>
 
@@ -205,21 +199,25 @@
     </header>
 
     <main class="app-main">
-      <!-- 1. COMPACT MOBILE-FIRST HOME PAGE -->
+      <!-- 1. EDITORIAL MOBILE HOME PAGE -->
       <section class="page active" id="page-dashboard">
-        <div class="welcome-header">
-          <div>
+        <section class="home-hero-card">
+          <div class="home-hero-copy">
+            <span class="section-label">Campus Recovery</span>
             <h1 id="welcome-heading">Good morning, <span id="welcome-name">there</span>.</h1>
-            <p class="muted">Find your belongings or help return one across campus.</p>
+            <p>Track lost belongings or return what you found.</p>
+            <button type="button" class="btn btn-soft btn-sm" id="open-guide-btn">How to use</button>
           </div>
-          <button type="button" class="text-btn" id="open-guide-btn" aria-label="How to use TraceBack">How it works</button>
-        </div>
+          <div class="home-hero-art">
+            <img src="assets/hero-campus.jpg" alt="Campus belongings recovery illustration">
+          </div>
+        </section>
 
-        <!-- Unified Compact Search Pill -->
+        <!-- Search Pill & Chip Rail -->
         <section class="home-search-wrap" aria-label="Search campus listings">
           <form id="home-search-form" class="home-search-bar">
             <svg class="search-prefix-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-            <input id="home-search-input" type="search" placeholder="Search phones, ID cards, keys, wallets…" aria-label="Search lost and found items">
+            <input id="home-search-input" type="search" placeholder="Search phones, IDs, keys, wallets…" aria-label="Search lost and found items">
             <button type="submit" class="btn btn-primary btn-sm">Search</button>
           </form>
           <div class="search-chip-rail" aria-label="Popular searches">
@@ -232,7 +230,7 @@
           </div>
         </section>
 
-        <!-- Compact Dual Action Cards -->
+        <!-- Dual Primary Action Cards -->
         <div class="primary-action-pair" role="group" aria-label="Primary actions">
           <button type="button" class="action-card action-card-primary" id="qa-lost">
             <span class="action-card-icon" aria-hidden="true">
@@ -254,7 +252,7 @@
           </button>
         </div>
 
-        <!-- Compact Contextual Banners (Shown only when actionable) -->
+        <!-- Contextual Alerts (Only when actionable) -->
         <div id="welcome-back-banner" class="slim-alert-strip hidden" role="status">
           <span class="slim-alert-dot" aria-hidden="true"></span>
           <div class="slim-alert-copy">
@@ -270,7 +268,7 @@
         <div id="complete-profile-banner" class="slim-alert-strip warning hidden" role="status">
           <div class="slim-alert-copy">
             <strong>Add mobile number</strong>
-            <span class="muted">Needed for meetup coordination if a claim is accepted.</span>
+            <span class="muted">Helps coordinate meetups if a claim is accepted.</span>
           </div>
           <div class="slim-alert-actions">
             <button type="button" class="btn btn-soft btn-sm" id="complete-profile-go-btn">Add</button>
@@ -278,7 +276,7 @@
           </div>
         </div>
 
-        <!-- Compact Category Rail / Discovery -->
+        <!-- Compact Category Carousel -->
         <section class="home-section">
           <div class="section-header-row">
             <h2>Browse categories</h2>
@@ -287,7 +285,7 @@
           <div id="home-categories-grid" class="category-rail" aria-label="Item categories"></div>
         </section>
 
-        <!-- Potential Matches (shown only when matches exist) -->
+        <!-- Potential Matches (Only if suggestions exist) -->
         <section id="home-matches-section" class="home-section hidden">
           <div class="section-header-row">
             <h2>Potential matches</h2>
@@ -296,7 +294,7 @@
           <div id="home-matches-grid" class="match-stack"></div>
         </section>
 
-        <!-- Pending Requests & Handovers (shown only when active requests need attention) -->
+        <!-- Pending Requests (Only if claims need action) -->
         <section id="home-pending-requests-section" class="home-section hidden">
           <div class="section-header-row">
             <h2>Pending requests</h2>
@@ -312,7 +310,7 @@
           <div>
             <span class="section-label">Directory</span>
             <h1>Browse items</h1>
-            <p class="muted">Search active lost reports and found belongings across campus.</p>
+            <p class="muted">Explore open lost reports and available found items.</p>
           </div>
           <button type="button" class="btn btn-primary btn-sm" data-page="report">+ Report item</button>
         </div>
@@ -323,15 +321,14 @@
           <button type="button" class="seg-tab" id="browse-tab-found" data-browse-tab="found">Found items</button>
         </div>
 
-        <!-- Lost filter & list -->
         <div id="lost-browse-panel">
           <div class="filter-bar">
             <div class="filter-row">
               <input id="lost-search" class="search-input" type="search" placeholder="Search lost items by keyword, brand, location…">
               <select id="lost-category" class="filter-select"><option value="">All categories</option></select>
               <select id="lost-sort" class="filter-select"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select>
-              <button type="button" class="btn btn-secondary btn-sm filter-toggle-btn" data-adv-target="lost-advanced-filters">More filters</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="lost-clear-filters">Clear filters</button>
+              <button type="button" class="btn btn-secondary btn-sm filter-toggle-btn" data-adv-target="lost-advanced-filters">Filters</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="lost-clear-filters">Reset</button>
             </div>
             <div id="lost-advanced-filters" class="adv-filters hidden">
               <select id="lost-location-filter" class="filter-select"><option value="">All locations</option></select>
@@ -348,15 +345,14 @@
           <div id="lost-pagination" class="pagination-row hidden"></div>
         </div>
 
-        <!-- Found filter & list -->
         <div id="found-browse-panel" style="margin-top:24px">
           <div class="filter-bar">
             <div class="filter-row">
               <input id="found-search" class="search-input" type="search" placeholder="Search found items by keyword, brand, location…">
               <select id="found-category" class="filter-select"><option value="">All categories</option></select>
               <select id="found-sort" class="filter-select"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="title">Title A–Z</option></select>
-              <button type="button" class="btn btn-secondary btn-sm filter-toggle-btn" data-adv-target="found-advanced-filters">More filters</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="found-clear-filters">Clear filters</button>
+              <button type="button" class="btn btn-secondary btn-sm filter-toggle-btn" data-adv-target="found-advanced-filters">Filters</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="found-clear-filters">Reset</button>
             </div>
             <div id="found-advanced-filters" class="adv-filters hidden">
               <select id="found-location-filter" class="filter-select"><option value="">All locations</option></select>
@@ -374,13 +370,13 @@
         </div>
       </section>
 
-      <!-- 3. REPORT ITEM PAGE (6 STRUCTURED SECTIONS) -->
+      <!-- 3. REPORT ITEM PAGE -->
       <section class="page" id="page-report">
         <div class="page-intro">
           <div>
-            <span class="section-label">New Report</span>
+            <span class="section-label">Submit Report</span>
             <h1>Report a campus item</h1>
-            <p class="muted">Clear details improve smart matching accuracy across campus.</p>
+            <p class="muted">Clear identifying details power faster automatic matching.</p>
           </div>
         </div>
 
@@ -396,15 +392,13 @@
               <input name="title" required maxlength="120" placeholder="e.g. OnePlus wireless neckband or blue flask">
             </label>
           </div>
-
           <div class="form-section">
-            <div class="form-section-title"><span class="form-section-num">2</span> Item category and brand</div>
+            <div class="form-section-title"><span class="form-section-num">2</span> Category and brand</div>
             <div class="form-grid">
               <label>Category <span style="color:var(--danger)">*</span><select name="category" required></select></label>
               <label>Brand (optional)<input name="brand" maxlength="80" placeholder="e.g. OnePlus, Apple, Wildcraft, Milton"></label>
             </div>
           </div>
-
           <div class="form-section">
             <div class="form-section-title"><span class="form-section-num">3</span> Location and date</div>
             <div class="form-grid">
@@ -412,7 +406,6 @@
               <label>Date lost <span style="color:var(--danger)">*</span><input name="date" type="date" required></label>
             </div>
           </div>
-
           <div class="form-section">
             <div class="form-section-title"><span class="form-section-num">4</span> Detailed description</div>
             <label>Description <span style="color:var(--danger)">*</span>
@@ -420,16 +413,14 @@
               <span id="lost-desc-counter" class="char-counter">0 / 800</span>
             </label>
           </div>
-
           <div class="form-section">
             <div class="form-section-title"><span class="form-section-num">5</span> Distinguishing features</div>
             <label>Unique marks or identifiers (optional)
               <input name="distinguishingFeatures" maxlength="160" placeholder="e.g. Red accent button, dent near base, sticker inside">
             </label>
           </div>
-
           <div class="form-section">
-            <div class="form-section-title"><span class="form-section-num">6</span> Image upload (optional)</div>
+            <div class="form-section-title"><span class="form-section-num">6</span> Reference photo (optional)</div>
             <div id="lost-dropzone" class="dropzone">
               <p class="muted" style="margin-bottom:8px;font-size:13px">Choose a reference photo from gallery or camera (max 5 MB).</p>
               <input name="image" id="lost-image-input" type="file" accept="image/*">
@@ -437,7 +428,6 @@
             <div id="lost-image-preview" class="upload-preview hidden"></div>
             <div id="lost-upload-progress" class="upload-progress hidden"><div class="upload-progress-track"><div class="upload-progress-fill"></div></div><small class="muted">Uploading…</small></div>
           </div>
-
           <button class="btn btn-primary btn-wide btn-lg" type="submit" style="margin-top:18px">Submit lost report</button>
         </form>
 
@@ -448,15 +438,13 @@
               <input name="title" required maxlength="120" placeholder="e.g. Black wireless earphones or stainless water bottle">
             </label>
           </div>
-
           <div class="form-section">
-            <div class="form-section-title"><span class="form-section-num">2</span> Item category and brand</div>
+            <div class="form-section-title"><span class="form-section-num">2</span> Category and brand</div>
             <div class="form-grid">
               <label>Category <span style="color:var(--danger)">*</span><select name="category" required></select></label>
               <label>Brand (optional)<input name="brand" maxlength="80" placeholder="e.g. Sony, Boat, Puma, Casio"></label>
             </div>
           </div>
-
           <div class="form-section">
             <div class="form-section-title"><span class="form-section-num">3</span> Location and date</div>
             <div class="form-grid">
@@ -464,7 +452,6 @@
               <label>Date found <span style="color:var(--danger)">*</span><input name="date" type="date" required></label>
             </div>
           </div>
-
           <div class="form-section">
             <div class="form-section-title"><span class="form-section-num">4</span> Detailed description</div>
             <label>Description <span style="color:var(--danger)">*</span>
@@ -472,16 +459,14 @@
               <span id="found-desc-counter" class="char-counter">0 / 800</span>
             </label>
           </div>
-
           <div class="form-section">
             <div class="form-section-title"><span class="form-section-num">5</span> Distinguishing features</div>
             <label>Visible condition / marks (optional)
               <input name="distinguishingFeatures" maxlength="160" placeholder="e.g. Scratched lid, black lanyard attached">
             </label>
           </div>
-
           <div class="form-section">
-            <div class="form-section-title"><span class="form-section-num">6</span> Image upload <span style="color:var(--danger)">*</span> (required)</div>
+            <div class="form-section-title"><span class="form-section-num">6</span> Item photo <span style="color:var(--danger)">*</span> (required)</div>
             <div id="found-dropzone" class="dropzone">
               <p class="muted" style="margin-bottom:8px;font-size:13px">Take a clear photo or pick from gallery (max 5 MB). Protected for matched claimants only.</p>
               <input name="image" id="found-image-input" type="file" accept="image/*" required>
@@ -489,32 +474,31 @@
             <div id="found-image-preview" class="upload-preview hidden"></div>
             <div id="found-upload-progress" class="upload-progress hidden"><div class="upload-progress-track"><div class="upload-progress-fill"></div></div><small class="muted">Uploading…</small></div>
           </div>
-
           <button class="btn btn-primary btn-wide btn-lg" type="submit" style="margin-top:18px">Submit found item</button>
         </form>
       </section>
 
-      <!-- 4. MY ACTIVITY PAGE (MATCHES, CLAIMS & HANDOVERS, STATS & POINTS) -->
+      <!-- 4. ACTIVITY (MATCHES, CLAIMS & OVERVIEW) -->
       <section class="page" id="page-activity">
         <div class="page-intro">
           <div>
-            <span class="section-label">My Activity</span>
-            <h1>Matches, claims &amp; handovers</h1>
-            <p class="muted">Review match suggestions, verify claims, schedule meetups, and check your points.</p>
+            <span class="section-label">Activity</span>
+            <h1>Matches &amp; Claims</h1>
+            <p class="muted">Review match suggestions, verify claims, and complete handovers.</p>
           </div>
         </div>
 
         <div class="segmented-tabs activity-tabs" role="tablist" aria-label="Activity sections">
           <button type="button" class="seg-tab active" data-activity-tab="matches">Matches</button>
           <button type="button" class="seg-tab" data-activity-tab="claims">Claims</button>
-          <button type="button" class="seg-tab" data-activity-tab="stats">Stats &amp; Points</button>
+          <button type="button" class="seg-tab" data-activity-tab="stats">Overview</button>
         </div>
 
-        <!-- Matches Tab (Simplified: No confidence filter, direct results, distinct 3-state handling) -->
+        <!-- Matches Tab (Direct results, no confidence filter) -->
         <div id="activity-matches-panel">
           <p class="inline-info-note">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
-            <span>Matches are suggestions only — submit ownership proof to verify and claim.</span>
+            <span>Matches are suggestions only — verify ownership proof before claiming.</span>
           </p>
           <div class="matches-toolbar">
             <input id="matches-search" class="search-input" type="search" placeholder="Search matches…">
@@ -535,29 +519,29 @@
           <div id="requests-list" class="stack-list"></div>
         </div>
 
-        <!-- Stats & Points Tab -->
+        <!-- Overview / Stats Tab -->
         <div id="activity-stats-panel" class="hidden">
           <div class="stat-grid-5">
             <article class="stat-card" data-page="browse"><span>Active Lost</span><strong id="stat-lost">—</strong><small class="muted">Campus wide</small></article>
             <article class="stat-card" data-page="browse"><span>Active Found</span><strong id="stat-found">—</strong><small class="muted">Available</small></article>
             <article class="stat-card" data-activity-jump="matches"><span>Matches</span><strong id="stat-matches">—</strong><small class="muted">For your reports</small></article>
             <article class="stat-card" data-activity-jump="claims"><span>Pending Claims</span><strong id="stat-pending">—</strong><small class="muted">Awaiting action</small></article>
-            <article class="stat-card" id="stat-points-card"><span>Points Earned</span><strong id="stat-points">—</strong><small class="muted">View points ledger</small></article>
+            <article class="stat-card" id="stat-points-card"><span>Points Earned</span><strong id="stat-points">—</strong><small class="muted">View ledger</small></article>
           </div>
-          <h3 style="margin-bottom:10px">Recent activity log</h3>
+          <h3 style="margin-bottom:10px">Recent activity</h3>
           <div id="recent-activity" class="stack-list"></div>
         </div>
       </section>
 
-      <!-- 5. DEDICATED NOTIFICATION CENTRE -->
+      <!-- 5. NOTIFICATION CENTRE -->
       <section class="page" id="page-notifications">
         <div class="page-intro">
           <div>
-            <span class="section-label">Notification Centre</span>
+            <span class="section-label">Inbox</span>
             <h1>Notifications</h1>
-            <p class="muted">Match alerts, claim requests, ownership checks, handover meetups, and returns.</p>
+            <p class="muted">Match alerts, claim updates, verifications, meetups, and returns.</p>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" id="notif-center-read-all-btn">Mark all as read</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="notif-center-read-all-btn">Mark all read</button>
         </div>
 
         <div class="segmented-tabs" role="tablist" aria-label="Notification filter">
@@ -574,306 +558,145 @@
         <div id="notifications-list" class="notif-groups"></div>
       </section>
 
-      <!-- 6. UNIFIED ACCOUNT & PROFILE PAGE -->
+      <!-- 6. NATIVE SHEET-BASED PROFILE & SETTINGS PAGE -->
       <section class="page" id="page-profile">
         <div class="page-intro">
           <div>
-            <span class="section-label">Account &amp; Settings</span>
-            <h1>Profile &amp; Preferences</h1>
-            <p class="muted">Manage your personal info, privacy, theme, notification settings, and security.</p>
+            <span class="section-label">Account</span>
+            <h1>Profile &amp; Settings</h1>
+            <p class="muted">Manage details, preferences, security, and app guidance.</p>
           </div>
         </div>
 
-        <div class="profile-layout">
-          <div class="profile-stack">
-            <div class="card">
-              <div class="profile-head">
-                <div class="avatar avatar-large" id="profile-avatar">U</div>
-                <div style="flex:1;min-width:0">
-                  <h2 id="profile-name" style="font-size:17px;margin-bottom:2px">Student</h2>
-                  <p class="muted" id="profile-email" style="margin-bottom:2px;font-size:13px;overflow-wrap:anywhere"></p>
-                  <small class="muted" id="profile-created"></small>
-                </div>
-                <div class="points-pill" title="Contribution points">
-                  <strong id="profile-points">0</strong>
-                  <span>pts</span>
-                </div>
-              </div>
+        <div class="profile-hero-card">
+          <div class="avatar-edit-wrap">
+            <div class="avatar avatar-large" id="profile-avatar">U</div>
+            <label class="avatar-cam-trigger" title="Change profile photo" aria-label="Change profile photo">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <input id="avatar-file-input" type="file" accept="image/*" class="hidden">
+            </label>
+          </div>
+          <div class="profile-hero-meta">
+            <h2 id="profile-name">Student</h2>
+            <p id="profile-email" class="muted"></p>
+            <small id="profile-meta-line" class="muted"></small>
+            <div style="margin-top:6px">
+              <button type="button" id="remove-avatar-btn" class="text-btn hidden" style="padding:2px 4px;min-height:24px;font-size:12px">Remove photo</button>
+            </div>
+          </div>
+          <button type="button" class="points-pill" id="open-points-sheet-btn" title="View points ledger">
+            <strong id="profile-points">0</strong>
+            <span>pts</span>
+          </button>
+        </div>
 
-              <div class="avatar-upload-row">
-                <label class="btn btn-secondary btn-sm" style="margin:0;display:inline-flex">
-                  Upload avatar
-                  <input id="avatar-file-input" type="file" accept="image/*" class="hidden">
-                </label>
-                <button type="button" id="remove-avatar-btn" class="btn btn-secondary btn-sm hidden">Remove photo</button>
-              </div>
-
-              <form id="profile-form" novalidate>
-                <div class="form-grid">
-                  <label>Full name<input name="name" type="text" minlength="2" maxlength="100" required placeholder="Your full name"></label>
-                  <label>Email address<input name="email" type="email" disabled></label>
-                  <label>Phone number<input name="phoneNumber" type="tel" placeholder="+919876543210" pattern="\+?[1-9][0-9]{7,14}"></label>
-                  <label>Student / Campus ID<input name="studentId" type="text" maxlength="50" placeholder="Optional campus ID"></label>
-                  <label>Department<input name="department" type="text" list="department-options" maxlength="100" placeholder="Select or enter department"></label>
-                  <label>Academic year<input name="academicYear" type="text" list="year-options" maxlength="50" placeholder="Select or enter year"></label>
-                </div>
-                <datalist id="department-options"></datalist>
-                <datalist id="year-options"></datalist>
-                <p id="profile-error" class="form-error hidden"></p>
-                <button class="btn btn-primary btn-wide" type="submit">Save profile changes</button>
-              </form>
+        <div class="settings-columns">
+          <div>
+            <span class="settings-group-label">Account Details</span>
+            <div class="settings-group">
+              <button type="button" class="settings-row" id="open-edit-profile-btn">
+                <span class="settings-row-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+                <span class="settings-row-copy">
+                  <strong>Personal Information</strong>
+                  <small id="settings-personal-preview">Name, phone number, campus ID, department</small>
+                </span>
+                <span class="settings-chevron">›</span>
+              </button>
+              <button type="button" class="settings-row" id="open-points-row-btn">
+                <span class="settings-row-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+                <span class="settings-row-copy">
+                  <strong>Contribution Points History</strong>
+                  <small>+5 Found item · +25 Returned</small>
+                </span>
+                <span class="settings-chevron">›</span>
+              </button>
+              <button type="button" class="settings-row" id="open-privacy-sheet-btn">
+                <span class="settings-row-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                <span class="settings-row-copy">
+                  <strong>Privacy &amp; Contact Protection</strong>
+                  <small>Phone stays private until claim accepted</small>
+                </span>
+                <span class="settings-chevron">›</span>
+              </button>
             </div>
 
-            <div class="card-subtle">
-              <h3>Privacy &amp; Contact Protection</h3>
-              <p class="muted" style="margin:4px 0 0;font-size:13px">Phone numbers are never displayed publicly. Contact numbers are shared only after a claim request is verified and accepted.</p>
-            </div>
-
-            <div class="card">
-              <div class="section-header-row" style="margin-bottom:8px">
-                <h3>Contribution Points History</h3>
-                <span class="badge badge-primary">+5 Found · +25 Return</span>
+            <span class="settings-group-label">Preferences &amp; Appearance</span>
+            <div class="settings-group">
+              <div class="settings-row" style="flex-direction:column;align-items:stretch;gap:10px">
+                <div style="display:flex;align-items:center;gap:12px">
+                  <span class="settings-row-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span>
+                  <span class="settings-row-copy">
+                    <strong>Theme</strong>
+                    <small>Coordinated light and dark appearance</small>
+                  </span>
+                </div>
+                <div class="theme-options" id="theme-selector">
+                  <button type="button" class="theme-btn" data-theme-value="light">Light</button>
+                  <button type="button" class="theme-btn" data-theme-value="dark">Dark</button>
+                  <button type="button" class="theme-btn" data-theme-value="system">System</button>
+                </div>
               </div>
-              <p class="muted" style="font-size:12.5px;margin-bottom:10px">Points reward helpful finders (0 pts for reporting/recovering a lost item).</p>
-              <div id="profile-points-history" class="stack-list"></div>
+
+              <button type="button" class="settings-row" id="open-notif-prefs-btn">
+                <span class="settings-row-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+                <span class="settings-row-copy">
+                  <strong>Notification Preferences</strong>
+                  <small>Match alerts, claim updates &amp; browser push</small>
+                </span>
+                <span class="settings-chevron">›</span>
+              </button>
             </div>
           </div>
 
-          <div class="profile-stack">
-            <div class="card">
-              <h3>Appearance &amp; Notifications</h3>
-              <p class="muted" style="font-size:13px;margin:4px 0 12px">Theme preference persists on this browser.</p>
-              <div class="theme-options" id="theme-selector" style="margin-bottom:14px">
-                <button type="button" class="theme-btn" data-theme-value="light">Light</button>
-                <button type="button" class="theme-btn" data-theme-value="dark">Dark</button>
-                <button type="button" class="theme-btn" data-theme-value="system">System</button>
+          <div>
+            <span class="settings-group-label">Security &amp; Help</span>
+            <div class="settings-group">
+              <button type="button" class="settings-row" id="open-change-password-btn">
+                <span class="settings-row-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                <span class="settings-row-copy">
+                  <strong>Change Password</strong>
+                  <small>Update your local account password</small>
+                </span>
+                <span class="settings-chevron">›</span>
+              </button>
+
+              <div class="settings-row hidden" id="google-security-note">
+                <span class="settings-row-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+                <span class="settings-row-copy">
+                  <strong>Signed in with Google</strong>
+                  <small>Password managed directly by Google</small>
+                </span>
               </div>
-              <form id="preferences-form">
-                <label class="switch-row">
-                  <span><strong>Match alerts</strong><small class="muted">Notify when a found item matches your lost report</small></span>
-                  <input type="checkbox" name="matchNotificationsEnabled" checked>
-                </label>
-                <label class="switch-row">
-                  <span><strong>Claim &amp; handover updates</strong><small class="muted">Notify on claim reviews, schedules, and returns</small></span>
-                  <input type="checkbox" name="requestNotificationsEnabled" checked>
-                </label>
-                <div style="margin-top:12px">
-                  <button class="btn btn-secondary btn-sm btn-wide" type="submit">Save notification preferences</button>
-                </div>
-              </form>
-              <div class="browser-notif-row">
-                <div>
-                  <strong style="font-size:13px;display:block">Browser push notifications (optional)</strong>
-                  <small id="browser-notif-status" class="muted">Requires browser permission. In-app alerts always stay active.</small>
-                </div>
-                <button type="button" class="btn btn-secondary btn-sm" id="browser-notif-btn">Enable</button>
-              </div>
+
+              <button type="button" class="settings-row" id="open-guide-sheet-btn">
+                <span class="settings-row-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg></span>
+                <span class="settings-row-copy">
+                  <strong>How to Use TraceBack</strong>
+                  <small>10-step student guide &amp; quick FAQ</small>
+                </span>
+                <span class="settings-chevron">›</span>
+              </button>
+
+              <button type="button" class="settings-row hidden" id="install-app-card">
+                <span class="settings-row-icon" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+                <span class="settings-row-copy">
+                  <strong>Install TraceBack PWA</strong>
+                  <small id="install-app-hint">Add TraceBack to your home screen</small>
+                </span>
+                <span class="settings-chevron">›</span>
+              </button>
             </div>
 
-            <div class="card hidden" id="install-app-card">
-              <h3>Install TraceBack PWA</h3>
-              <p id="install-app-hint" class="muted" style="font-size:13px;margin:4px 0 10px"></p>
-              <button type="button" id="install-app-btn" class="btn btn-primary btn-sm hidden">Install app</button>
-            </div>
-
-            <div class="card">
-              <h3>Account Security</h3>
-              <div id="google-security-note" class="google-security-box hidden" style="margin-top:10px">
-                <strong>Authentication Provider: Google Sign-In</strong>
-                <p style="margin:4px 0 0">Your password and security are managed through your Google Account.</p>
-              </div>
-              <div id="password-security-wrap" style="margin-top:6px">
-                <p class="muted" style="font-size:13px;margin-bottom:12px">Update your local TraceBack account password.</p>
-                <form id="password-form" novalidate>
-                  <label>Current password
-                    <div class="password-wrap">
-                      <input name="currentPassword" type="password" required placeholder="Enter current password">
-                      <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
-                    </div>
-                  </label>
-                  <label>New password
-                    <div class="password-wrap">
-                      <input name="newPassword" type="password" minlength="6" maxlength="72" required placeholder="At least 6 characters">
-                      <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
-                    </div>
-                  </label>
-                  <label>Confirm new password
-                    <div class="password-wrap">
-                      <input name="confirmPassword" type="password" minlength="6" maxlength="72" required placeholder="Re-enter new password">
-                      <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
-                    </div>
-                  </label>
-                  <p id="password-error" class="form-error hidden"></p>
-                  <button class="btn btn-primary btn-wide" type="submit">Update password</button>
-                </form>
-              </div>
-            </div>
-
-            <div class="card" id="profile-help-section">
-              <div class="section-header-row" style="margin-bottom:6px">
-                <h3>How to Use TraceBack</h3>
-                <span class="badge badge-primary">Student Guide</span>
-              </div>
-              <p class="muted" style="font-size:13px;margin-bottom:12px">Tap any topic below for quick step-by-step help.</p>
-              <div class="guide-list">
-                <details class="guide-accordion">
-                  <summary>
-                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
-                    <span>1. How to report a lost item</span>
-                  </summary>
-                  <div class="guide-body">
-                    <ol>
-                      <li>Tap <strong>Report</strong> (or <strong>I Lost Something</strong> on Home).</li>
-                      <li>Enter a clear item name, category, optional brand, last seen campus location, and date lost.</li>
-                      <li>Add specific marks or identifiers in Distinguishing features to improve match accuracy, then submit.</li>
-                    </ol>
-                  </div>
-                </details>
-
-                <details class="guide-accordion">
-                  <summary>
-                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
-                    <span>2. How to report a found item</span>
-                  </summary>
-                  <div class="guide-body">
-                    <ol>
-                      <li>Tap <strong>I Found Something</strong> and describe what you found along with location and date.</li>
-                      <li>Attach a clear photo (required for found items).</li>
-                      <li>Keep private identifiers (like inner wallet contents or lockscreen notes) unmentioned so the real owner can prove ownership.</li>
-                    </ol>
-                  </div>
-                </details>
-
-                <details class="guide-accordion">
-                  <summary>
-                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></span>
-                    <span>3. How to search and browse reported items</span>
-                  </summary>
-                  <div class="guide-body">
-                    <ol>
-                      <li>Open <strong>Browse</strong> from the bottom bar (or search directly from Home).</li>
-                      <li>Switch between <strong>All items</strong>, <strong>Lost items</strong>, and <strong>Found items</strong>.</li>
-                      <li>Use keyword search, category, location, date range, and sorting to narrow active listings.</li>
-                    </ol>
-                  </div>
-                </details>
-
-                <details class="guide-accordion">
-                  <summary>
-                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></span>
-                    <span>4. How automatic match suggestions work</span>
-                  </summary>
-                  <div class="guide-body">
-                    <ol>
-                      <li>Whenever a new lost or found report is filed, TraceBack compares titles, synonyms, brands, descriptions, categories, locations, and dates.</li>
-                      <li>Potential matches appear automatically in <strong>Activity → Matches</strong> for the lost-item owner.</li>
-                      <li>Matches are helpful suggestions only—they never confirm ownership automatically.</li>
-                    </ol>
-                  </div>
-                </details>
-
-                <details class="guide-accordion">
-                  <summary>
-                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M21 12c.552 0 1-.448 1-1V5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v6c0 .552.448 1 1 1"/><path d="M3 12v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/></svg></span>
-                    <span>5. How to submit ownership proof</span>
-                  </summary>
-                  <div class="guide-body">
-                    <ol>
-                      <li>Open a potential match (or eligible found item) and tap <strong>Claim item</strong>.</li>
-                      <li>Select your corresponding open lost report.</li>
-                      <li>Write specific proof only the rightful owner knows (scratches, stickers, case details, or contents).</li>
-                    </ol>
-                  </div>
-                </details>
-
-                <details class="guide-accordion">
-                  <summary>
-                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg></span>
-                    <span>6. How to accept or reject a claim</span>
-                  </summary>
-                  <div class="guide-body">
-                    <ol>
-                      <li>Finders open <strong>Activity → Claims → Claims I received</strong>.</li>
-                      <li>Tap <strong>Review &amp; verify</strong>, read the claimant’s explanation, and mark verification as Verified or Failed.</li>
-                      <li>Once verified, tap <strong>Accept claim</strong> to unlock campus meetup scheduling and QR handover, or reject if details mismatch.</li>
-                    </ol>
-                  </div>
-                </details>
-
-                <details class="guide-accordion">
-                  <summary>
-                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/></svg></span>
-                    <span>7. How to complete the QR handover process</span>
-                  </summary>
-                  <div class="guide-body">
-                    <ol>
-                      <li>Coordinate a safe public campus spot using <strong>Timeline &amp; Details → Handover Meetup</strong>.</li>
-                      <li>When meeting in person, the finder taps <strong>Show Handover QR</strong> (valid 10 minutes, single use).</li>
-                      <li>The claimant taps <strong>Scan Handover QR</strong> with their camera (or enters the handover code) to complete the return cleanly.</li>
-                    </ol>
-                  </div>
-                </details>
-
-                <details class="guide-accordion">
-                  <summary>
-                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
-                    <span>8. How notifications work</span>
-                  </summary>
-                  <div class="guide-body">
-                    <ol>
-                      <li>The top-right bell badge and <strong>Alerts</strong> tab show unread match alerts, claims, verifications, meetup updates, and completed returns.</li>
-                      <li>Tapping any notification marks it read and takes you directly to that match or claim.</li>
-                      <li>Manage alert toggles anytime above under <strong>Appearance &amp; Notifications</strong>.</li>
-                    </ol>
-                  </div>
-                </details>
-
-                <details class="guide-accordion">
-                  <summary>
-                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
-                    <span>9. How points are awarded</span>
-                  </summary>
-                  <div class="guide-body">
-                    <ol>
-                      <li><strong>+5 points</strong> when you register a genuine found item report.</li>
-                      <li><strong>+25 additional points</strong> to the finder once both handover and receipt confirmations complete the return.</li>
-                      <li>Reporting or recovering a lost item awards <strong>0 points</strong>—points reward finders helping the community.</li>
-                    </ol>
-                  </div>
-                </details>
-
-                <details class="guide-accordion">
-                  <summary>
-                    <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
-                    <span>10. Protecting personal info &amp; contact details</span>
-                  </summary>
-                  <div class="guide-body">
-                    <ol>
-                      <li>Your mobile number and campus ID are never shown on public listings or match lists.</li>
-                      <li>Contact details unlock only between the finder and claimant after ownership is verified and the claim is accepted.</li>
-                      <li>Found item photos require authentication and matching eligibility—always meet in busy campus areas like the Library or Main Block desk.</li>
-                    </ol>
-                  </div>
-                </details>
-              </div>
-
-              <div class="faq-mini">
-                <h4>Quick FAQ &amp; Handover Tips</h4>
-                <details class="guide-accordion">
-                  <summary><span>What if someone refuses QR handover or a dispute occurs?</span></summary>
-                  <div class="guide-body"><p>Never force a handover. Meet at an official campus security desk or student affairs counter during daytime hours and ask campus staff to hold or witness the return.</p></div>
-                </details>
-                <details class="guide-accordion">
-                  <summary><span>Why can’t I see photos on all found items?</span></summary>
-                  <div class="guide-body"><p>Found-item photographs stay protected so false claimants cannot copy visual details before proving ownership.</p></div>
-                </details>
-              </div>
-            </div>
-
-            <div class="card danger-card">
-              <h3>Delete Account</h3>
-              <p class="muted" style="font-size:13px;margin:4px 0 12px">Permanently delete your account, active reports, unreturned items, and notifications.</p>
-              <button type="button" id="open-delete-account-btn" class="btn btn-danger btn-sm btn-wide">Delete account</button>
+            <span class="settings-group-label">Account Actions</span>
+            <div class="settings-group">
+              <button type="button" class="settings-row" id="open-delete-account-btn">
+                <span class="settings-row-icon danger" aria-hidden="true"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></span>
+                <span class="settings-row-copy">
+                  <strong style="color:var(--danger-text)">Delete Account</strong>
+                  <small>Permanently remove profile and active listings</small>
+                </span>
+                <span class="settings-chevron">›</span>
+              </button>
             </div>
           </div>
         </div>
@@ -907,7 +730,242 @@
     </nav>
   </div>
 
-  <!-- ================= MODALS ================= -->
+  <!-- ================= BOTTOM SHEETS & MODALS ================= -->
+  <!-- Edit Personal Information Sheet -->
+  <dialog id="edit-profile-dialog" class="modal">
+    <form id="profile-form" novalidate>
+      <div class="form-title"><div><span class="section-label">Account Details</span><h2>Personal Information</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="edit-profile-dialog" aria-label="Close">×</button></div>
+      <div class="form-grid">
+        <label>Full name<input name="name" type="text" minlength="2" maxlength="100" required placeholder="Your full name"></label>
+        <label>Email address<input name="email" type="email" disabled></label>
+        <label>Phone number<input name="phoneNumber" type="tel" placeholder="+919876543210" pattern="\+?[1-9][0-9]{7,14}"></label>
+        <label>Student / Campus ID<input name="studentId" type="text" maxlength="50" placeholder="Optional campus ID"></label>
+        <label>Department<input name="department" type="text" list="department-options" maxlength="100" placeholder="Select or enter department"></label>
+        <label>Academic year<input name="academicYear" type="text" list="year-options" maxlength="50" placeholder="Select or enter year"></label>
+      </div>
+      <datalist id="department-options"></datalist>
+      <datalist id="year-options"></datalist>
+      <p id="profile-error" class="form-error hidden"></p>
+      <button class="btn btn-primary btn-wide" type="submit">Save changes</button>
+    </form>
+  </dialog>
+
+  <!-- Change Password Sheet (Opened only when tapped) -->
+  <dialog id="change-password-dialog" class="modal">
+    <form id="password-form" novalidate>
+      <div class="form-title"><div><span class="section-label">Security</span><h2>Change Password</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="change-password-dialog" aria-label="Close">×</button></div>
+      <p class="muted" style="font-size:13px;margin-bottom:12px">Update your local TraceBack account password.</p>
+      <label>Current password
+        <div class="password-wrap">
+          <input name="currentPassword" type="password" required placeholder="Enter current password">
+          <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
+        </div>
+      </label>
+      <label>New password
+        <div class="password-wrap">
+          <input name="newPassword" type="password" minlength="6" maxlength="72" required placeholder="At least 6 characters">
+          <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
+        </div>
+      </label>
+      <label>Confirm new password
+        <div class="password-wrap">
+          <input name="confirmPassword" type="password" minlength="6" maxlength="72" required placeholder="Re-enter new password">
+          <button type="button" class="pwd-toggle" data-toggle-password aria-label="Show password">Show</button>
+        </div>
+      </label>
+      <p id="password-error" class="form-error hidden"></p>
+      <button class="btn btn-primary btn-wide" type="submit">Update password</button>
+    </form>
+  </dialog>
+
+  <!-- Notification Preferences Sheet -->
+  <dialog id="notif-prefs-dialog" class="modal">
+    <div class="form-title"><div><span class="section-label">Preferences</span><h2>Notification Settings</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="notif-prefs-dialog" aria-label="Close">×</button></div>
+    <form id="preferences-form">
+      <label class="switch-row">
+        <span><strong>Match alerts</strong><small class="muted">Notify when a found item matches your lost report</small></span>
+        <input type="checkbox" name="matchNotificationsEnabled" checked>
+      </label>
+      <label class="switch-row">
+        <span><strong>Claim &amp; handover updates</strong><small class="muted">Notify on claim reviews, schedules, and returns</small></span>
+        <input type="checkbox" name="requestNotificationsEnabled" checked>
+      </label>
+      <div style="margin-top:14px">
+        <button class="btn btn-primary btn-wide" type="submit">Save notification preferences</button>
+      </div>
+    </form>
+    <div class="browser-notif-row">
+      <div>
+        <strong style="font-size:13px;display:block">Browser push notifications (optional)</strong>
+        <small id="browser-notif-status" class="muted">Requires browser permission. In-app alerts always stay active.</small>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" id="browser-notif-btn">Enable</button>
+    </div>
+  </dialog>
+
+  <!-- Privacy Info Sheet -->
+  <dialog id="privacy-info-dialog" class="modal">
+    <div class="form-title"><div><span class="section-label">Privacy</span><h2>Contact &amp; Photo Protection</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="privacy-info-dialog" aria-label="Close">×</button></div>
+    <div class="summary-box" style="margin-bottom:10px">
+      <strong>Private phone numbers</strong>
+      <span>Your mobile number and student ID never appear publicly on Lost or Found listings. Contact details unlock only after ownership is verified and a claim is accepted.</span>
+    </div>
+    <div class="summary-box">
+      <strong>Protected item photos</strong>
+      <span>Found-item photos are protected behind JWT authorization and GridFS checks so only the finder and matched claimants can view them.</span>
+    </div>
+  </dialog>
+
+  <!-- How to Use TraceBack Sheet (10 Topics + FAQ) -->
+  <dialog id="guide-dialog" class="modal modal-wide">
+    <div class="form-title"><div><span class="section-label">Student Guide</span><h2>How to Use TraceBack</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="guide-dialog" aria-label="Close">×</button></div>
+    <p class="muted" style="font-size:13px;margin-bottom:12px">Tap any topic below for quick step-by-step instructions.</p>
+    <div class="guide-list">
+      <details class="guide-accordion">
+        <summary>
+          <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+          <span>1. How to report a lost item</span>
+        </summary>
+        <div class="guide-body">
+          <ol>
+            <li>Tap <strong>Report</strong> (or <strong>I Lost Something</strong> on Home).</li>
+            <li>Enter item name, category, optional brand, last seen location, and date lost.</li>
+            <li>Add distinguishing marks (stickers, scratches, case color) and submit.</li>
+          </ol>
+        </div>
+      </details>
+      <details class="guide-accordion">
+        <summary>
+          <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
+          <span>2. How to report a found item</span>
+        </summary>
+        <div class="guide-body">
+          <ol>
+            <li>Tap <strong>I Found Something</strong> and fill item name, location, and date found.</li>
+            <li>Attach a clear photo (required for found items).</li>
+            <li>Keep secret contents unmentioned so only the real owner can prove ownership.</li>
+          </ol>
+        </div>
+      </details>
+      <details class="guide-accordion">
+        <summary>
+          <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg></span>
+          <span>3. How to search and browse reported items</span>
+        </summary>
+        <div class="guide-body">
+          <ol>
+            <li>Open <strong>Browse</strong> from the bottom bar or search straight from Home.</li>
+            <li>Switch between <strong>All items</strong>, <strong>Lost items</strong>, and <strong>Found items</strong>.</li>
+            <li>Tap <strong>Filters</strong> to narrow by category, campus location, status, or date range.</li>
+          </ol>
+        </div>
+      </details>
+      <details class="guide-accordion">
+        <summary>
+          <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></span>
+          <span>4. How automatic match suggestions work</span>
+        </summary>
+        <div class="guide-body">
+          <ol>
+            <li>Whenever a lost or found report is created, TraceBack compares titles, synonyms, brands, descriptions, categories, locations, and dates.</li>
+            <li>All potential matches appear directly in <strong>Activity → Matches</strong> for the lost-report owner.</li>
+            <li>Matches are suggestions only—human ownership verification is always required.</li>
+          </ol>
+        </div>
+      </details>
+      <details class="guide-accordion">
+        <summary>
+          <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M21 12c.552 0 1-.448 1-1V5a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v6c0 .552.448 1 1 1"/><path d="M3 12v7a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/></svg></span>
+          <span>5. How to submit ownership proof</span>
+        </summary>
+        <div class="guide-body">
+          <ol>
+            <li>Open a potential match (or eligible found item) and tap <strong>Claim</strong>.</li>
+            <li>Choose your matching open lost report.</li>
+            <li>Describe unique identifiers or inner contents only the owner knows.</li>
+          </ol>
+        </div>
+      </details>
+      <details class="guide-accordion">
+        <summary>
+          <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m16 11 2 2 4-4"/></svg></span>
+          <span>6. How to accept or reject a claim</span>
+        </summary>
+        <div class="guide-body">
+          <ol>
+            <li>Open <strong>Activity → Claims → Claims I received</strong>.</li>
+            <li>Tap <strong>Review &amp; verify</strong> and confirm whether the proof matches your item.</li>
+            <li>Once verified, tap <strong>Accept claim</strong> to unlock meetup coordination, or reject mismatches.</li>
+          </ol>
+        </div>
+      </details>
+      <details class="guide-accordion">
+        <summary>
+          <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/></svg></span>
+          <span>7. How to complete the QR handover process</span>
+        </summary>
+        <div class="guide-body">
+          <ol>
+            <li>Schedule a public campus meetup inside <strong>Timeline &amp; Details</strong>.</li>
+            <li>At handover, the finder taps <strong>Show Handover QR</strong> (single-use, 10-minute code).</li>
+            <li>The claimant scans with their rear camera (or enters the handover code) to finish return &amp; receipt.</li>
+          </ol>
+        </div>
+      </details>
+      <details class="guide-accordion">
+        <summary>
+          <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></span>
+          <span>8. How notifications work</span>
+        </summary>
+        <div class="guide-body">
+          <ol>
+            <li>Unread badges on the bell and <strong>Alerts</strong> tab show new match alerts and claim actions.</li>
+            <li>Tapping an alert marks it read and jumps straight to that match or claim.</li>
+            <li>Customize alert preferences anytime inside <strong>Notification Settings</strong>.</li>
+          </ol>
+        </div>
+      </details>
+      <details class="guide-accordion">
+        <summary>
+          <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></span>
+          <span>9. How points are awarded</span>
+        </summary>
+        <div class="guide-body">
+          <ol>
+            <li><strong>+5 points</strong> for registering a genuine found item.</li>
+            <li><strong>+25 additional points</strong> to the finder once handover completes.</li>
+            <li>Reporting or recovering a lost item awards <strong>0 points</strong>.</li>
+          </ol>
+        </div>
+      </details>
+      <details class="guide-accordion">
+        <summary>
+          <span class="guide-icon" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span>
+          <span>10. Protecting personal info &amp; contact details</span>
+        </summary>
+        <div class="guide-body">
+          <ol>
+            <li>Phone numbers and campus IDs are hidden from public listings and match views.</li>
+            <li>Contact details unlock only between participants after a claim is accepted.</li>
+            <li>Always meet in visible campus spots like the Library desk or Campus Security counter.</li>
+          </ol>
+        </div>
+      </details>
+    </div>
+
+    <div class="faq-mini">
+      <h4>Quick FAQ &amp; Handover Help</h4>
+      <details class="guide-accordion">
+        <summary><span>What if someone refuses QR handover or there’s a dispute?</span></summary>
+        <div class="guide-body"><p>Meet only at an official campus security desk or student affairs counter during daytime hours and ask campus staff to witness the return.</p></div>
+      </details>
+      <details class="guide-accordion">
+        <summary><span>Why aren’t found photos shown publicly to everyone?</span></summary>
+        <div class="guide-body"><p>Found photos stay protected behind authorization rules so claimants cannot copy visual clues before verifying ownership.</p></div>
+      </details>
+    </div>
+  </dialog>
+
   <dialog id="claim-dialog" class="modal">
     <form id="claim-form" method="dialog" novalidate>
       <div class="form-title"><div><span class="section-label">Claim Item</span><h2>Submit ownership proof</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="claim-dialog" aria-label="Close">×</button></div>
@@ -956,7 +1014,7 @@
 
   <dialog id="delete-account-dialog" class="modal">
     <form id="delete-account-form" novalidate>
-      <div class="form-title"><div><span class="section-label" style="color:var(--danger)">Permanent Action</span><h2>Delete your account</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="delete-account-dialog" aria-label="Close">×</button></div>
+      <div class="form-title"><div><span class="section-label" style="color:var(--danger-text)">Permanent Action</span><h2>Delete your account</h2></div><button type="button" class="icon-btn close-dialog" data-dialog="delete-account-dialog" aria-label="Close">×</button></div>
       <div class="summary-box" style="margin-bottom:12px">
         <strong>This action cannot be undone.</strong>
         <span>Your profile, phone number, active reports, unreturned items, pending requests, points, and notifications will be permanently deleted.</span>
