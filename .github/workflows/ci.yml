@@ -1,0 +1,59 @@
+name: TraceBack CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend:
+    name: Backend Build & Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 27
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '27'
+          cache: maven
+
+      - name: Run Maven tests with isolated Testcontainers MongoDB
+        env:
+          JWT_SECRET: ci-test-only-hmac-secret-key-minimum-32-bytes-long
+        run: ./mvnw test -B
+
+  frontend:
+    name: Frontend Validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Validate Frontend JS syntax, PWA manifest and Vercel CSP headers
+        run: |
+          for f in Frontend/js/*.js Frontend/service-worker.js; do
+            node --check "$f"
+          done
+          node -e "
+            const fs = require('fs');
+            JSON.parse(fs.readFileSync('Frontend/manifest.json', 'utf8'));
+            const vercel = JSON.parse(fs.readFileSync('Frontend/vercel.json', 'utf8'));
+            const catchAll = (vercel.headers || []).find(h => h.source === '/(.*)');
+            const headerKeys = (catchAll?.headers || []).map(x => x.key);
+            if (!headerKeys.includes('Content-Security-Policy') || !headerKeys.includes('X-Frame-Options')) {
+              throw new Error('Missing CSP or X-Frame-Options headers in Frontend/vercel.json');
+            }
+            console.log('Frontend validation passed');
+          "

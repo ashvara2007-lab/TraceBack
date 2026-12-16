@@ -2,11 +2,18 @@
 package com.traceback.traceback.model;
 
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
 
 @Document(collection = "itemRequests")
+@CompoundIndex(
+        name = "unique_lost_found_request",
+        def = "{'lostReportId': 1, 'foundItemId': 1}",
+        unique = true
+)
 public class ItemRequest {
 
     @Id
@@ -55,6 +62,8 @@ public class ItemRequest {
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    @Version
+    private Long version;
 
     public ItemRequest() {
     }

@@ -12,6 +12,10 @@ import com.traceback.traceback.repository.UserRepository;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -25,6 +29,7 @@ public class PointsService {
 
     private final PointTransactionRepository pointTransactionRepository;
     private final UserRepository userRepository;
+    private final MongoTemplate mongoTemplate;
 
     @Value("${app.points.found-item-reported:5}")
     private int foundItemPoints;
@@ -34,10 +39,12 @@ public class PointsService {
 
     public PointsService(
             PointTransactionRepository pointTransactionRepository,
-            UserRepository userRepository
+            UserRepository userRepository,
+            MongoTemplate mongoTemplate
     ) {
         this.pointTransactionRepository = pointTransactionRepository;
         this.userRepository = userRepository;
+        this.mongoTemplate = mongoTemplate;
     }
 
     /**
@@ -97,8 +104,7 @@ public class PointsService {
             return;
         }
 
-        User user = userRepository.findById(userId).orElse(null);
-        if (user == null) {
+        if (!userRepository.existsById(userId)) {
             return;
         }
 
@@ -116,9 +122,13 @@ public class PointsService {
             return;
         }
 
-        user.setTotalPoints(user.getTotalPoints() + points);
-        user.setUpdatedAt(LocalDateTime.now());
-        userRepository.save(user);
+        mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(userId)),
+                new Update()
+                        .inc("totalPoints", points)
+                        .set("updatedAt", LocalDateTime.now()),
+                User.class
+        );
     }
 
     public PointsSummaryResponse getMyPoints(String email) {

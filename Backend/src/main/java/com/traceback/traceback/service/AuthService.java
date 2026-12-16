@@ -9,6 +9,7 @@ import com.traceback.traceback.model.User;
 import com.traceback.traceback.repository.UserRepository;
 import com.traceback.traceback.security.JwtService;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -73,7 +74,15 @@ public class AuthService {
         user.setCreatedAt(now);
         user.setUpdatedAt(now);
 
-        User savedUser = userRepository.save(user);
+        User savedUser;
+        try {
+            savedUser = userRepository.save(user);
+        } catch (DuplicateKeyException ex) {
+            if (userRepository.existsByEmail(email)) {
+                throw new DuplicateEmailException("Email is already registered");
+            }
+            throw new ResourceConflictException("Mobile number is already registered");
+        }
 
         return toAuthResponse(savedUser);
     }

@@ -34,6 +34,12 @@ public interface ItemRequestRepository
             RequestStatus status
     );
 
+    boolean existsByClaimantIdAndFoundItemIdAndStatus(
+            String claimantId,
+            String foundItemId,
+            RequestStatus status
+    );
+
     List<ItemRequest> findByFoundItemIdAndStatus(
             String foundItemId,
             RequestStatus status

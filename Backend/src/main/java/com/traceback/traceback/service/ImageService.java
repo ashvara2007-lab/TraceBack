@@ -16,20 +16,33 @@ import com.traceback.traceback.repository.UserRepository;
 
 import org.bson.types.ObjectId;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.mongodb.gridfs.GridFsTemplate;
 import org.springframework.data.mongodb.gridfs.GridFsOperations;
 
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.Set;
 
 @Service
 public class ImageService {
+
+    private static final Set<String> ALLOWED_IMAGE_TYPES = Set.of(
+            "image/png",
+            "image/jpeg",
+            "image/jpg",
+            "image/webp",
+            "image/gif"
+    );
 
     private final GridFsTemplate gridFsTemplate;
     private final GridFsOperations gridFsOperations;
@@ -39,6 +52,9 @@ public class ImageService {
     private final ItemRequestRepository itemRequestRepository;
     private final UserRepository userRepository;
     private final MatchingService matchingService;
+
+    @Value("${app.upload.max-image-bytes:5242880}")
+    private long maxImageBytes = 5L * 1024L * 1024L;
 
     public ImageService(
             GridFsTemplate gridFsTemplate,
@@ -58,7 +74,7 @@ public class ImageService {
         this.matchingService = matchingService;
     }
 
-    // 1. Store an uploaded image
+    // 1. Store an uploaded image with size, MIME, and magic-byte validation
     public String storeImage(MultipartFile file) {
 
         if (file == null || file.isEmpty()) {
@@ -67,21 +83,39 @@ public class ImageService {
             );
         }
 
-        String contentType = file.getContentType();
+        if (file.getSize() > maxImageBytes) {
+            throw new IllegalArgumentException(
+                    "Image file exceeds the maximum allowed size limit"
+            );
+        }
 
-        if (contentType == null
-                || !contentType.toLowerCase().startsWith("image/")) {
+        String rawContentType = file.getContentType();
+        String contentType = rawContentType == null
+                ? ""
+                : rawContentType.toLowerCase(Locale.ROOT).split(";")[0].trim();
 
+        if (!contentType.startsWith("image/") || !ALLOWED_IMAGE_TYPES.contains(contentType)) {
             throw new IllegalArgumentException(
                     "Only image files are allowed"
             );
         }
 
         try {
+            byte[] bytes = file.getBytes();
+            if (!hasValidImageSignature(bytes, contentType)) {
+                throw new IllegalArgumentException(
+                        "Uploaded file content does not match a supported image format"
+                );
+            }
+
+            String originalName = file.getOriginalFilename();
+            String safeFilename = (originalName == null || originalName.isBlank())
+                    ? "upload.img"
+                    : StringUtils.cleanPath(originalName);
 
             return gridFsTemplate.store(
-                    file.getInputStream(),
-                    file.getOriginalFilename(),
+                    new ByteArrayInputStream(bytes),
+                    safeFilename,
                     contentType
             ).toString();
 
@@ -92,6 +126,23 @@ public class ImageService {
                     exception
             );
         }
+    }
+
+    private boolean hasValidImageSignature(byte[] bytes, String contentType) {
+        if (bytes == null || bytes.length < 4) {
+            return false;
+        }
+        return switch (contentType) {
+            case "image/png" -> bytes[0] == (byte) 0x89 && bytes[1] == 0x50
+                    && bytes[2] == 0x4E && bytes[3] == 0x47;
+            case "image/jpeg", "image/jpg" -> (bytes[0] & 0xFF) == 0xFF
+                    && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF;
+            case "image/gif" -> bytes[0] == 'G' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == '8';
+            case "image/webp" -> bytes.length >= 12
+                    && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+                    && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
+            default -> false;
+        };
     }
 
     // 2. Find an image in GridFS

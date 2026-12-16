@@ -9,6 +9,8 @@ import com.traceback.traceback.exception.ResourceConflictException;
 
 import com.traceback.traceback.model.Counter;
 import com.traceback.traceback.model.FoundItem;
+import com.traceback.traceback.model.ItemRequest;
+import com.traceback.traceback.model.RequestStatus;
 import com.traceback.traceback.model.User;
 
 import com.traceback.traceback.repository.FoundItemRepository;
@@ -28,8 +30,11 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 
 @Service
 public class FoundItemService {
@@ -128,16 +133,26 @@ public class FoundItemService {
         pointsService.awardFoundItemReported(user, saved);
         matchingService.syncMatchesForFoundItem(saved);
 
-        return mapToResponse(saved);
+        return mapToResponse(saved, user.getId());
     }
 
     public List<FoundItemResponse> getAllFoundItems() {
+        return getAllFoundItems(null, null, null);
+    }
 
-        return foundItemRepository.findAll()
+    public List<FoundItemResponse> getAllFoundItems(String viewerEmail) {
+        return getAllFoundItems(viewerEmail, null, null);
+    }
+
+    public List<FoundItemResponse> getAllFoundItems(String viewerEmail, Integer page, Integer size) {
+        String viewerId = resolveUserId(viewerEmail);
+        Set<String> authorizedIds = computeAuthorizedFoundImageIds(viewerId);
+        List<FoundItemResponse> results = foundItemRepository.findAllActiveItems()
                 .stream()
-                .filter(item -> !item.isArchived() && !"RETURNED".equals(item.getStatus()))
-                .map(this::mapToResponse)
+                .sorted(Comparator.comparing(FoundItem::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(item -> mapToResponse(item, viewerId, authorizedIds))
                 .toList();
+        return paginate(results, page, size);
     }
 
     public List<FoundItemResponse> searchFoundItems(
@@ -150,6 +165,38 @@ public class FoundItemService {
             LocalDate toDate,
             String sort
     ) {
+        return searchFoundItems(q, category, location, brand, status, fromDate, toDate, sort, null, null, null);
+    }
+
+    public List<FoundItemResponse> searchFoundItems(
+            String q,
+            String category,
+            String location,
+            String brand,
+            String status,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String sort,
+            String viewerEmail
+    ) {
+        return searchFoundItems(q, category, location, brand, status, fromDate, toDate, sort, viewerEmail, null, null);
+    }
+
+    public List<FoundItemResponse> searchFoundItems(
+            String q,
+            String category,
+            String location,
+            String brand,
+            String status,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String sort,
+            String viewerEmail,
+            Integer page,
+            Integer size
+    ) {
+        String viewerId = resolveUserId(viewerEmail);
+        Set<String> authorizedIds = computeAuthorizedFoundImageIds(viewerId);
         String query = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
         String brandFilter = brand == null ? "" : brand.trim().toLowerCase(Locale.ROOT);
         String locationFilter = location == null ? "" : location.trim().toUpperCase(Locale.ROOT);
@@ -163,9 +210,8 @@ public class FoundItemService {
             default -> Comparator.comparing(FoundItem::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()));
         };
 
-        return foundItemRepository.findAll()
+        List<FoundItemResponse> results = foundItemRepository.findAllActiveItems()
                 .stream()
-                .filter(item -> !item.isArchived() && !"RETURNED".equals(item.getStatus()))
                 .filter(item -> categoryFilter == null || item.getCategory() == categoryFilter)
                 .filter(item -> locationFilter.isEmpty() || (item.getLocation() != null && item.getLocation().equalsIgnoreCase(locationFilter)))
                 .filter(item -> statusFilter.isEmpty() || (item.getStatus() != null && item.getStatus().equalsIgnoreCase(statusFilter)))
@@ -189,8 +235,9 @@ public class FoundItemService {
                     return haystack.contains(query);
                 })
                 .sorted(comparator)
-                .map(this::mapToResponse)
+                .map(item -> mapToResponse(item, viewerId, authorizedIds))
                 .toList();
+        return paginate(results, page, size);
     }
 
     public List<FoundItemResponse> getMyFoundItems(String email) {
@@ -202,11 +249,11 @@ public class FoundItemService {
 
         return foundItemRepository.findByUserId(user.getId())
                 .stream()
-                .map(this::mapToResponse)
+                .map(item -> mapToResponse(item, user.getId()))
                 .toList();
     }
 
-    public FoundItemResponse getFoundItemById(String id) {
+    public FoundItemResponse getFoundItemById(String id, String viewerEmail) {
 
         FoundItem item = foundItemRepository.findById(id)
                 .orElseThrow(() ->
@@ -215,7 +262,15 @@ public class FoundItemService {
                         )
                 );
 
-        return mapToResponse(item);
+        String viewerId = resolveUserId(viewerEmail);
+        if ((item.isArchived() || "RETURNED".equals(item.getStatus()))
+                && !isAcceptedOrCompletedParticipant(item, viewerId)) {
+            throw new AccessDeniedException(
+                    "You are not authorized to view this archived found item"
+            );
+        }
+
+        return mapToResponse(item, viewerId);
     }
 
     public void deleteFoundItem(String id, String email) {
@@ -232,7 +287,7 @@ public class FoundItemService {
                         )
                 );
 
-        if (!item.getUserId().equals(user.getId())) {
+        if (!Objects.equals(item.getUserId(), user.getId())) {
             throw new AccessDeniedException(
                     "You cannot delete another user's found item"
             );
@@ -250,8 +305,90 @@ public class FoundItemService {
         foundItemRepository.delete(item);
     }
 
-    private FoundItemResponse mapToResponse(FoundItem item) {
+    private String resolveUserId(String email) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        return userRepository.findByEmail(email)
+                .map(User::getId)
+                .orElse(null);
+    }
 
+    private boolean isAcceptedOrCompletedParticipant(FoundItem item, String viewerId) {
+        if (viewerId == null) {
+            return false;
+        }
+        if (Objects.equals(item.getUserId(), viewerId)) {
+            return true;
+        }
+        List<ItemRequest> requests = itemRequestRepository.findByFoundItemId(item.getId());
+        for (ItemRequest req : requests) {
+            if ((req.getStatus() == RequestStatus.ACCEPTED || req.getStatus() == RequestStatus.COMPLETED)
+                    && (Objects.equals(req.getClaimantId(), viewerId)
+                    || Objects.equals(req.getFinderId(), viewerId))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean canViewerAccessFoundImage(FoundItem item, String viewerId) {
+        if (item.getImageId() == null || viewerId == null) {
+            return false;
+        }
+        if (isAcceptedOrCompletedParticipant(item, viewerId)) {
+            return true;
+        }
+        return matchingService.isUserMatchedToFoundItem(viewerId, item.getId());
+    }
+
+    private Set<String> computeAuthorizedFoundImageIds(String viewerId) {
+        if (viewerId == null) {
+            return Set.of();
+        }
+        Set<String> ids = new HashSet<>(matchingService.getAuthorizedMatchedFoundItemIds(viewerId));
+        for (ItemRequest req : itemRequestRepository.findByClaimantId(viewerId)) {
+            if ((req.getStatus() == RequestStatus.ACCEPTED || req.getStatus() == RequestStatus.COMPLETED)
+                    && req.getFoundItemId() != null) {
+                ids.add(req.getFoundItemId());
+            }
+        }
+        for (ItemRequest req : itemRequestRepository.findByFinderId(viewerId)) {
+            if ((req.getStatus() == RequestStatus.ACCEPTED || req.getStatus() == RequestStatus.COMPLETED)
+                    && req.getFoundItemId() != null) {
+                ids.add(req.getFoundItemId());
+            }
+        }
+        return ids;
+    }
+
+    private <T> List<T> paginate(List<T> items, Integer page, Integer size) {
+        if (page == null && size == null) {
+            return items;
+        }
+        int safePage = Math.max(0, page != null ? page : 0);
+        int safeSize = Math.min(100, Math.max(1, size != null ? size : 24));
+        int fromIndex = safePage * safeSize;
+        if (fromIndex >= items.size()) {
+            return List.of();
+        }
+        int toIndex = Math.min(items.size(), fromIndex + safeSize);
+        return items.subList(fromIndex, toIndex);
+    }
+
+    private FoundItemResponse mapToResponse(FoundItem item, String viewerId) {
+        String visibleImageId = canViewerAccessFoundImage(item, viewerId) ? item.getImageId() : null;
+        return buildResponse(item, viewerId, visibleImageId);
+    }
+
+    private FoundItemResponse mapToResponse(FoundItem item, String viewerId, Set<String> precomputedAuthorizedIds) {
+        boolean canView = item.getImageId() != null && viewerId != null
+                && (Objects.equals(item.getUserId(), viewerId) || precomputedAuthorizedIds.contains(item.getId()));
+        return buildResponse(item, viewerId, canView ? item.getImageId() : null);
+    }
+
+    private FoundItemResponse buildResponse(FoundItem item, String viewerId, String visibleImageId) {
+        boolean isOwner = viewerId != null && Objects.equals(item.getUserId(), viewerId);
         FoundItemResponse response = new FoundItemResponse(
                 item.getId(),
                 item.getFoundNumber(),
@@ -260,14 +397,16 @@ public class FoundItemService {
                 item.getCategory(),
                 item.getLocation(),
                 item.getFoundDate(),
-                item.getImageId(),
+                visibleImageId,
                 item.getUserId(),
                 item.getUserName(),
                 item.getStatus(),
                 item.getCreatedAt()
         );
-        response.setBrand(item.getBrand());
-        response.setDistinguishingFeatures(item.getDistinguishingFeatures());
+        if (isOwner) {
+            response.setBrand(item.getBrand());
+            response.setDistinguishingFeatures(item.getDistinguishingFeatures());
+        }
         return response;
     }
 

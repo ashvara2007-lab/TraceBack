@@ -5,19 +5,24 @@ import com.traceback.traceback.model.CampusLocation;
 import com.traceback.traceback.model.ItemCategory;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 
 import java.time.LocalDateTime;
 
 public class LostReportRequest {
 
     @NotBlank(message = "Item title is required")
+    @Size(max = 120, message = "Item title must not exceed 120 characters")
     private String title;
 
     @NotBlank(message = "Description is required")
+    @Size(max = 2000, message = "Description must not exceed 2000 characters")
     private String description;
 
+    @Size(max = 80, message = "Brand must not exceed 80 characters")
     private String brand;
 
+    @Size(max = 1000, message = "Distinguishing features must not exceed 1000 characters")
     private String distinguishingFeatures;
 
     @NotNull(message = "Category is required")

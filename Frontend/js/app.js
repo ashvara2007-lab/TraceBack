@@ -1,4 +1,4 @@
-import { api, uploadMultipartWithProgress, imageUrl, toLocalDateTime, getToken } from "./api.js";
+import { api, uploadMultipartWithProgress, imageUrl, toLocalDateTime, getToken, setUnauthorizedHandler, abortPendingRequests } from "./api.js";
 import { login, register, getAuthConfig, googleLogin, logout, currentUser, updateStoredUser } from "./auth.js";
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -455,11 +455,27 @@ function switchAuthTab(mode = "login") {
   showInlineError("#register-error", "");
 }
 
+function revokeAllObjectUrls() {
+  objectUrls.forEach(u => {
+    try { URL.revokeObjectURL(u); } catch {}
+  });
+  objectUrls = [];
+  Object.keys(previewUrls).forEach(k => {
+    if (previewUrls[k]) {
+      try { URL.revokeObjectURL(previewUrls[k]); } catch {}
+      previewUrls[k] = null;
+    }
+  });
+}
+
 function showAuth(mode = "login", intent = null) {
+  abortPendingRequests();
+  $$("dialog[open]").forEach(d => d.close());
   closeTopDropdowns();
   stopQrScanner();
   stopQrCountdown();
   if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+  revokeAllObjectUrls();
   postAuthDestination = intent;
   $("#app-view").classList.add("hidden");
   $("#auth-view").classList.remove("hidden");
@@ -471,8 +487,16 @@ function showAuth(mode = "login", intent = null) {
   notificationsCache = [];
   authorizedFoundItemIds = new Set();
   lastKnownUnreadCount = null;
-  ["#requests-list", "#matches-list", "#home-matches-grid", "#home-pending-requests-list", "#lost-list", "#found-list", "#notifications-list", "#recent-activity"]
+  activeQrRequestId = null;
+  ["#requests-list", "#matches-list", "#home-matches-grid", "#home-pending-requests-list", "#lost-list", "#found-list", "#notifications-list", "#recent-activity", "#qr-canvas-box", "#request-detail-body", "#item-detail-body"]
     .forEach(sel => { const el = $(sel); if (el) el.innerHTML = ""; });
+  ["#profile-name", "#profile-email", "#profile-meta-line", "#settings-personal-preview", "#profile-points", "#settings-points-preview", "#menu-user-name", "#menu-user-email", "#qr-payload-text"]
+    .forEach(sel => { const el = $(sel); if (el) el.textContent = ""; });
+  $$(".avatar-slot").forEach(el => { el.textContent = ""; });
+  ["#lost-form", "#found-form", "#profile-form", "#password-form", "#claim-form", "#verify-form"]
+    .forEach(sel => { $(sel)?.reset(); });
+  ["#lost-search", "#found-search", "#matches-search", "#home-search-input"]
+    .forEach(sel => { const el = $(sel); if (el) el.value = ""; });
   $("#home-matches-section")?.classList.add("hidden");
   $("#home-pending-requests-section")?.classList.add("hidden");
   initGoogleSignIn();
@@ -1526,13 +1550,23 @@ async function openQrShowModal(requestId) {
 async function stopQrScanner() {
   const scanner = qrScannerInstance;
   qrScannerInstance = null;
-  if (!scanner) return;
-  try {
-    if (scanner.isScanning) await scanner.stop();
-  } catch {}
-  try {
-    await scanner.clear();
-  } catch {}
+  if (scanner) {
+    try {
+      if (scanner.isScanning) await scanner.stop();
+    } catch {}
+    try {
+      await scanner.clear();
+    } catch {}
+  }
+  $$("#qr-reader video").forEach(video => {
+    const stream = video.srcObject;
+    if (stream && typeof stream.getTracks === "function") {
+      stream.getTracks().forEach(track => {
+        try { track.stop(); } catch {}
+      });
+    }
+    video.srcObject = null;
+  });
 }
 
 async function submitQrVerification(requestId, qrPayload) {
@@ -1597,8 +1631,7 @@ async function startQrCamera(requestId) {
     );
     statusEl.textContent = "Camera active — align the finder's QR code inside the frame.";
   } catch (err) {
-    qrScannerInstance = null;
-    try { await scanner.clear(); } catch {}
+    await stopQrScanner();
     const msg = String(err?.message || err || "");
     if (/NotAllowedError|Permission/i.test(msg)) {
       statusEl.textContent = "Camera permission was denied. Allow camera access in browser settings or paste the code below.";
@@ -2764,6 +2797,11 @@ $("#install-app-card")?.addEventListener("click", async () => {
 });
 
 // Initialize
+setUnauthorizedHandler(() => {
+  if (!$("#auth-view")?.classList.contains("hidden")) return;
+  showAuth();
+  toast("Your session has expired. Please sign in again.", true);
+});
 registerServiceWorker();
 applyTheme();
 setupSelects();
@@ -2772,10 +2810,16 @@ updateBrowserNotifUi();
 if (getToken()) showApp(); else showAuth();
 dismissSplash();
 
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    stopQrScanner();
+  }
+});
+
 window.addEventListener("beforeunload", () => {
+  abortPendingRequests();
   stopQrScanner();
   stopQrCountdown();
   if (pollTimer) clearInterval(pollTimer);
-  objectUrls.forEach(URL.revokeObjectURL);
-  Object.values(previewUrls).forEach(u => { if (u) URL.revokeObjectURL(u); });
+  revokeAllObjectUrls();
 });

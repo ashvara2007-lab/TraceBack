@@ -50,8 +50,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "spring.mongodb.database=TraceBack_AuditTest")
-class TraceBackEndToEndIntegrationTest {
+class TraceBackEndToEndIntegrationTest extends IsolatedMongoTestSupport {
 
     private static final byte[] SAMPLE_PNG = new byte[]{
             (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
@@ -87,6 +86,7 @@ class TraceBackEndToEndIntegrationTest {
     @BeforeEach
     @AfterEach
     void cleanDatabase() {
+        assertIsolatedTestDatabase(mongoTemplate);
         notificationRepository.deleteAll();
         itemRequestRepository.deleteAll();
         lostReportRepository.deleteAll();

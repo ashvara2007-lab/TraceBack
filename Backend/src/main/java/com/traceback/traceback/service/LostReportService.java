@@ -8,7 +8,9 @@ import com.traceback.traceback.exception.ReportNotFoundException;
 import com.traceback.traceback.exception.ResourceConflictException;
 
 import com.traceback.traceback.model.Counter;
+import com.traceback.traceback.model.ItemRequest;
 import com.traceback.traceback.model.LostReport;
+import com.traceback.traceback.model.RequestStatus;
 import com.traceback.traceback.model.User;
 
 import com.traceback.traceback.repository.ItemRequestRepository;
@@ -28,8 +30,11 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
+import java.util.Set;
 
 @Service
 public class LostReportService {
@@ -122,16 +127,26 @@ public class LostReportService {
 
         matchingService.syncMatchesForLostReport(saved);
 
-        return mapToResponse(saved);
+        return mapToResponse(saved, user.getId());
     }
 
     public List<LostReportResponse> getAllReports() {
+        return getAllReports(null, null, null);
+    }
 
-        return lostReportRepository.findAll()
+    public List<LostReportResponse> getAllReports(String viewerEmail) {
+        return getAllReports(viewerEmail, null, null);
+    }
+
+    public List<LostReportResponse> getAllReports(String viewerEmail, Integer page, Integer size) {
+        String viewerId = resolveUserId(viewerEmail);
+        Set<String> authorizedReportIds = computeAuthorizedLostImageIds(viewerId);
+        List<LostReportResponse> results = lostReportRepository.findAllActiveReports()
                 .stream()
-                .filter(report -> !report.isArchived() && !"CLOSED".equals(report.getStatus()))
-                .map(this::mapToResponse)
+                .sorted(Comparator.comparing(LostReport::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(report -> mapToResponse(report, viewerId, authorizedReportIds))
                 .toList();
+        return paginate(results, page, size);
     }
 
     public List<LostReportResponse> searchReports(
@@ -144,6 +159,38 @@ public class LostReportService {
             LocalDate toDate,
             String sort
     ) {
+        return searchReports(q, category, location, brand, status, fromDate, toDate, sort, null, null, null);
+    }
+
+    public List<LostReportResponse> searchReports(
+            String q,
+            String category,
+            String location,
+            String brand,
+            String status,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String sort,
+            String viewerEmail
+    ) {
+        return searchReports(q, category, location, brand, status, fromDate, toDate, sort, viewerEmail, null, null);
+    }
+
+    public List<LostReportResponse> searchReports(
+            String q,
+            String category,
+            String location,
+            String brand,
+            String status,
+            LocalDate fromDate,
+            LocalDate toDate,
+            String sort,
+            String viewerEmail,
+            Integer page,
+            Integer size
+    ) {
+        String viewerId = resolveUserId(viewerEmail);
+        Set<String> authorizedReportIds = computeAuthorizedLostImageIds(viewerId);
         String query = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
         String brandFilter = brand == null ? "" : brand.trim().toLowerCase(Locale.ROOT);
         String locationFilter = location == null ? "" : location.trim().toUpperCase(Locale.ROOT);
@@ -157,9 +204,8 @@ public class LostReportService {
             default -> Comparator.comparing(LostReport::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()));
         };
 
-        return lostReportRepository.findAll()
+        List<LostReportResponse> results = lostReportRepository.findAllActiveReports()
                 .stream()
-                .filter(report -> !report.isArchived() && !"CLOSED".equals(report.getStatus()))
                 .filter(report -> categoryFilter == null || report.getCategory() == categoryFilter)
                 .filter(report -> locationFilter.isEmpty() || (report.getLocation() != null && report.getLocation().equalsIgnoreCase(locationFilter)))
                 .filter(report -> statusFilter.isEmpty() || (report.getStatus() != null && report.getStatus().equalsIgnoreCase(statusFilter)))
@@ -183,8 +229,9 @@ public class LostReportService {
                     return haystack.contains(query);
                 })
                 .sorted(comparator)
-                .map(this::mapToResponse)
+                .map(report -> mapToResponse(report, viewerId, authorizedReportIds))
                 .toList();
+        return paginate(results, page, size);
     }
 
     public List<LostReportResponse> getMyReports(String email) {
@@ -196,11 +243,11 @@ public class LostReportService {
 
         return lostReportRepository.findByUserId(user.getId())
                 .stream()
-                .map(this::mapToResponse)
+                .map(report -> mapToResponse(report, user.getId()))
                 .toList();
     }
 
-    public LostReportResponse getReportById(String id) {
+    public LostReportResponse getReportById(String id, String viewerEmail) {
 
         LostReport report = lostReportRepository.findById(id)
                 .orElseThrow(() ->
@@ -209,7 +256,15 @@ public class LostReportService {
                         )
                 );
 
-        return mapToResponse(report);
+        String viewerId = resolveUserId(viewerEmail);
+        if ((report.isArchived() || "CLOSED".equals(report.getStatus()))
+                && !canViewerAccessReportImageOrArchived(report, viewerId)) {
+            throw new AccessDeniedException(
+                    "You are not authorized to view this closed lost report"
+            );
+        }
+
+        return mapToResponse(report, viewerId);
     }
 
     public void deleteReport(String id, String email) {
@@ -226,7 +281,7 @@ public class LostReportService {
                         )
                 );
 
-        if (!report.getUserId().equals(user.getId())) {
+        if (!Objects.equals(report.getUserId(), user.getId())) {
             throw new AccessDeniedException(
                     "You cannot delete another user's report"
             );
@@ -246,8 +301,82 @@ public class LostReportService {
         lostReportRepository.delete(report);
     }
 
-    private LostReportResponse mapToResponse(LostReport report) {
+    private String resolveUserId(String email) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        return userRepository.findByEmail(email)
+                .map(User::getId)
+                .orElse(null);
+    }
 
+    private boolean canViewerAccessReportImageOrArchived(LostReport report, String viewerId) {
+        if (viewerId == null) {
+            return false;
+        }
+        if (Objects.equals(report.getUserId(), viewerId)) {
+            return true;
+        }
+        List<ItemRequest> requests = itemRequestRepository.findByLostReportId(report.getId());
+        for (ItemRequest req : requests) {
+            if ((req.getStatus() == RequestStatus.ACCEPTED || req.getStatus() == RequestStatus.COMPLETED)
+                    && (Objects.equals(req.getClaimantId(), viewerId)
+                    || Objects.equals(req.getFinderId(), viewerId))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Set<String> computeAuthorizedLostImageIds(String viewerId) {
+        if (viewerId == null) {
+            return Set.of();
+        }
+        Set<String> ids = new HashSet<>();
+        for (ItemRequest req : itemRequestRepository.findByClaimantId(viewerId)) {
+            if ((req.getStatus() == RequestStatus.ACCEPTED || req.getStatus() == RequestStatus.COMPLETED)
+                    && req.getLostReportId() != null) {
+                ids.add(req.getLostReportId());
+            }
+        }
+        for (ItemRequest req : itemRequestRepository.findByFinderId(viewerId)) {
+            if ((req.getStatus() == RequestStatus.ACCEPTED || req.getStatus() == RequestStatus.COMPLETED)
+                    && req.getLostReportId() != null) {
+                ids.add(req.getLostReportId());
+            }
+        }
+        return ids;
+    }
+
+    private <T> List<T> paginate(List<T> items, Integer page, Integer size) {
+        if (page == null && size == null) {
+            return items;
+        }
+        int safePage = Math.max(0, page != null ? page : 0);
+        int safeSize = Math.min(100, Math.max(1, size != null ? size : 24));
+        int fromIndex = safePage * safeSize;
+        if (fromIndex >= items.size()) {
+            return List.of();
+        }
+        int toIndex = Math.min(items.size(), fromIndex + safeSize);
+        return items.subList(fromIndex, toIndex);
+    }
+
+    private LostReportResponse mapToResponse(LostReport report, String viewerId) {
+        String visibleImageId = report.getImageId() != null && canViewerAccessReportImageOrArchived(report, viewerId)
+                ? report.getImageId()
+                : null;
+        return buildResponse(report, viewerId, visibleImageId);
+    }
+
+    private LostReportResponse mapToResponse(LostReport report, String viewerId, Set<String> precomputedAuthorizedIds) {
+        boolean canView = report.getImageId() != null && viewerId != null
+                && (Objects.equals(report.getUserId(), viewerId) || precomputedAuthorizedIds.contains(report.getId()));
+        return buildResponse(report, viewerId, canView ? report.getImageId() : null);
+    }
+
+    private LostReportResponse buildResponse(LostReport report, String viewerId, String visibleImageId) {
+        boolean isOwner = viewerId != null && Objects.equals(report.getUserId(), viewerId);
         LostReportResponse response = new LostReportResponse(
                 report.getId(),
                 report.getComplaintNumber(),
@@ -256,14 +385,16 @@ public class LostReportService {
                 report.getCategory(),
                 report.getLocation(),
                 report.getLostDate(),
-                report.getImageId(),
+                visibleImageId,
                 report.getUserId(),
                 report.getUserName(),
                 report.getStatus(),
                 report.getCreatedAt()
         );
-        response.setBrand(report.getBrand());
-        response.setDistinguishingFeatures(report.getDistinguishingFeatures());
+        if (isOwner) {
+            response.setBrand(report.getBrand());
+            response.setDistinguishingFeatures(report.getDistinguishingFeatures());
+        }
         return response;
     }
 

@@ -22,6 +22,12 @@ import com.traceback.traceback.repository.LostReportRepository;
 import com.traceback.traceback.repository.UserRepository;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
@@ -45,6 +51,7 @@ public class ItemRequestService {
     private final LostReportRepository lostReportRepository;
     private final FoundItemRepository foundItemRepository;
     private final UserRepository userRepository;
+    private final MongoTemplate mongoTemplate;
     private final NotificationService notificationService;
     private final MatchingService matchingService;
     private final PointsService pointsService;
@@ -57,6 +64,7 @@ public class ItemRequestService {
             LostReportRepository lostReportRepository,
             FoundItemRepository foundItemRepository,
             UserRepository userRepository,
+            MongoTemplate mongoTemplate,
             NotificationService notificationService,
             MatchingService matchingService,
             PointsService pointsService
@@ -65,6 +73,7 @@ public class ItemRequestService {
         this.lostReportRepository = lostReportRepository;
         this.foundItemRepository = foundItemRepository;
         this.userRepository = userRepository;
+        this.mongoTemplate = mongoTemplate;
         this.notificationService = notificationService;
         this.matchingService = matchingService;
         this.pointsService = pointsService;
@@ -155,7 +164,14 @@ public class ItemRequestService {
         itemRequest.setCreatedAt(now);
         itemRequest.setUpdatedAt(now);
 
-        ItemRequest saved = itemRequestRepository.save(itemRequest);
+        ItemRequest saved;
+        try {
+            saved = itemRequestRepository.save(itemRequest);
+        } catch (DuplicateKeyException exception) {
+            throw new IllegalArgumentException(
+                    "A request already exists for this Lost Report and Found Item"
+            );
+        }
 
         notifyRequestEvent(
                 saved.getFinderId(),
@@ -238,54 +254,58 @@ public class ItemRequestService {
         LocalDateTime now = LocalDateTime.now();
 
         boolean verified = verification.getVerified();
+        OwnershipVerificationStatus nextVerification =
+                verified ? OwnershipVerificationStatus.VERIFIED : OwnershipVerificationStatus.FAILED;
+        String cleanRemarks = (verification.getRemarks() == null || verification.getRemarks().isBlank())
+                ? null
+                : verification.getRemarks().trim();
 
-        request.setVerificationStatus(
-                verified
-                        ? OwnershipVerificationStatus.VERIFIED
-                        : OwnershipVerificationStatus.FAILED
-        );
-
-        String remarks = verification.getRemarks();
-
-        request.setVerificationRemarks(
-                remarks == null || remarks.isBlank()
-                        ? null
-                        : remarks.trim()
-        );
-
-        request.setVerifiedBy(finder.getId());
-        request.setVerifiedAt(now);
-        request.setUpdatedAt(now);
-
+        Update update = new Update()
+                .set("verificationStatus", nextVerification)
+                .set("verificationRemarks", cleanRemarks)
+                .set("verifiedBy", finder.getId())
+                .set("verifiedAt", now)
+                .set("updatedAt", now);
         if (!verified) {
-            request.setStatus(RequestStatus.REJECTED);
+            update.set("status", RequestStatus.REJECTED);
         }
 
-        ItemRequest saved = itemRequestRepository.save(request);
+        ItemRequest saved = mongoTemplate.findAndModify(
+                Query.query(Criteria.where("_id").is(request.getId())
+                        .and("finderId").is(finder.getId())
+                        .and("status").is(RequestStatus.PENDING)
+                        .and("verificationStatus").is(OwnershipVerificationStatus.PENDING)),
+                update,
+                FindAndModifyOptions.options().returnNew(true),
+                ItemRequest.class
+        );
+        if (saved == null) {
+            throw new IllegalArgumentException("Ownership verification has already been completed");
+        }
 
         if (verified) {
             notifyRequestEvent(
-                    request.getClaimantId(),
+                    saved.getClaimantId(),
                     "Ownership Verified",
                     "The finder has verified your ownership details. Your request can now be considered for acceptance.",
                     "OWNERSHIP_VERIFIED",
-                    request.getId()
+                    saved.getId()
             );
         } else {
             notifyRequestEvent(
-                    request.getClaimantId(),
+                    saved.getClaimantId(),
                     "Ownership Verification Failed",
                     "The finder could not verify your ownership details."
-                            + formatRemarks(remarks),
+                            + formatRemarks(cleanRemarks),
                     "OWNERSHIP_VERIFICATION_FAILED",
-                    request.getId()
+                    saved.getId()
             );
         }
 
         return mapToResponse(saved);
     }
 
-    // 6. Finder accepts verified request
+    // 6. Finder accepts verified request (atomic lock on request, found item, and lost report)
     public ItemRequestResponse acceptRequest(
             String requestId,
             String email
@@ -306,38 +326,88 @@ public class ItemRequestService {
 
         verifyRequestRelationships(request);
 
-        FoundItem foundItem = getFoundItem(request.getFoundItemId());
-        LostReport lostReport = getLostReport(request.getLostReportId());
-
         LocalDateTime now = LocalDateTime.now();
 
-        request.setStatus(RequestStatus.ACCEPTED);
-        request.setAcceptedAt(now);
-        request.setUpdatedAt(now);
+        ItemRequest saved = mongoTemplate.findAndModify(
+                Query.query(Criteria.where("_id").is(request.getId())
+                        .and("finderId").is(finder.getId())
+                        .and("status").is(RequestStatus.PENDING)
+                        .and("verificationStatus").is(OwnershipVerificationStatus.VERIFIED)),
+                new Update()
+                        .set("status", RequestStatus.ACCEPTED)
+                        .set("acceptedAt", now)
+                        .set("updatedAt", now),
+                FindAndModifyOptions.options().returnNew(true),
+                ItemRequest.class
+        );
+        if (saved == null) {
+            throw new IllegalArgumentException("Request is no longer pending acceptance");
+        }
 
-        foundItem.setStatus("CLAIMED");
-        foundItem.setUpdatedAt(now);
+        FoundItem claimedFound = mongoTemplate.findAndModify(
+                Query.query(Criteria.where("_id").is(request.getFoundItemId())
+                        .and("status").is("AVAILABLE")
+                        .and("archived").ne(true)),
+                new Update()
+                        .set("status", "CLAIMED")
+                        .set("updatedAt", now),
+                FindAndModifyOptions.options().returnNew(true),
+                FoundItem.class
+        );
+        if (claimedFound == null) {
+            mongoTemplate.updateFirst(
+                    Query.query(Criteria.where("_id").is(saved.getId())),
+                    new Update().set("status", RequestStatus.PENDING).unset("acceptedAt").set("updatedAt", now),
+                    ItemRequest.class
+            );
+            throw new IllegalArgumentException("The Found Item is no longer available");
+        }
 
-        lostReport.setStatus("MATCHED");
-        lostReport.setUpdatedAt(now);
+        LostReport matchedLost = mongoTemplate.findAndModify(
+                Query.query(Criteria.where("_id").is(request.getLostReportId())
+                        .and("status").is("OPEN")
+                        .and("archived").ne(true)),
+                new Update()
+                        .set("status", "MATCHED")
+                        .set("updatedAt", now),
+                FindAndModifyOptions.options().returnNew(true),
+                LostReport.class
+        );
+        if (matchedLost == null) {
+            mongoTemplate.updateFirst(
+                    Query.query(Criteria.where("_id").is(claimedFound.getId())),
+                    new Update().set("status", "AVAILABLE").set("updatedAt", now),
+                    FoundItem.class
+            );
+            mongoTemplate.updateFirst(
+                    Query.query(Criteria.where("_id").is(saved.getId())),
+                    new Update().set("status", RequestStatus.PENDING).unset("acceptedAt").set("updatedAt", now),
+                    ItemRequest.class
+            );
+            throw new IllegalArgumentException("The Lost Report is no longer open");
+        }
 
-        foundItemRepository.save(foundItem);
-        lostReportRepository.save(lostReport);
-        matchingService.removeMatchesForFoundItem(foundItem.getId());
-        matchingService.removeMatchesForLostReport(lostReport.getId());
+        matchingService.removeMatchesForFoundItem(claimedFound.getId());
+        matchingService.removeMatchesForLostReport(matchedLost.getId());
 
         List<ItemRequest> otherRequests =
                 itemRequestRepository.findByFoundItemIdAndStatus(
-                        foundItem.getId(),
+                        claimedFound.getId(),
                         RequestStatus.PENDING
                 );
 
+        mongoTemplate.updateMulti(
+                Query.query(Criteria.where("foundItemId").is(claimedFound.getId())
+                        .and("_id").ne(saved.getId())
+                        .and("status").is(RequestStatus.PENDING)),
+                new Update()
+                        .set("status", RequestStatus.REJECTED)
+                        .set("updatedAt", now),
+                ItemRequest.class
+        );
+
         for (ItemRequest other : otherRequests) {
-
-            if (!other.getId().equals(request.getId())) {
-                other.setStatus(RequestStatus.REJECTED);
-                other.setUpdatedAt(now);
-
+            if (!other.getId().equals(saved.getId())) {
                 notifyRequestEvent(
                         other.getClaimantId(),
                         "Claim Request Closed",
@@ -348,16 +418,12 @@ public class ItemRequestService {
             }
         }
 
-        itemRequestRepository.saveAll(otherRequests);
-
-        ItemRequest saved = itemRequestRepository.save(request);
-
         notifyRequestEvent(
-                request.getClaimantId(),
+                saved.getClaimantId(),
                 "Claim Request Accepted",
                 "The finder has accepted your claim request. You can now coordinate the item handover.",
                 "REQUEST_ACCEPTED",
-                request.getId()
+                saved.getId()
         );
 
         return mapToResponse(saved);
@@ -375,23 +441,33 @@ public class ItemRequestService {
         verifyFinder(request, finder.getId());
         verifyPending(request);
 
-        request.setStatus(RequestStatus.REJECTED);
-        request.setUpdatedAt(LocalDateTime.now());
-
-        ItemRequest saved = itemRequestRepository.save(request);
+        LocalDateTime now = LocalDateTime.now();
+        ItemRequest saved = mongoTemplate.findAndModify(
+                Query.query(Criteria.where("_id").is(request.getId())
+                        .and("finderId").is(finder.getId())
+                        .and("status").is(RequestStatus.PENDING)),
+                new Update()
+                        .set("status", RequestStatus.REJECTED)
+                        .set("updatedAt", now),
+                FindAndModifyOptions.options().returnNew(true),
+                ItemRequest.class
+        );
+        if (saved == null) {
+            throw new IllegalArgumentException("Only pending requests can be managed");
+        }
 
         notifyRequestEvent(
-                request.getClaimantId(),
+                saved.getClaimantId(),
                 "Claim Request Rejected",
                 "The finder has rejected your claim request.",
                 "REQUEST_REJECTED",
-                request.getId()
+                saved.getId()
         );
 
         return mapToResponse(saved);
     }
 
-    // 8. Finder confirms physical handover
+    // 8. Finder confirms physical handover (atomic conditional update)
     public ItemRequestResponse confirmHandover(
             String requestId,
             String email
@@ -411,31 +487,42 @@ public class ItemRequestService {
 
         LocalDateTime now = LocalDateTime.now();
 
-        request.setFinderHandoverConfirmed(true);
-        request.setHandoverConfirmedAt(now);
-        request.setUpdatedAt(now);
+        ItemRequest updated = mongoTemplate.findAndModify(
+                Query.query(Criteria.where("_id").is(request.getId())
+                        .and("finderId").is(finder.getId())
+                        .and("status").is(RequestStatus.ACCEPTED)
+                        .and("finderHandoverConfirmed").ne(true)),
+                new Update()
+                        .set("finderHandoverConfirmed", true)
+                        .set("handoverConfirmedAt", now)
+                        .set("updatedAt", now),
+                FindAndModifyOptions.options().returnNew(true),
+                ItemRequest.class
+        );
+        if (updated == null) {
+            throw new IllegalArgumentException("Handover has already been confirmed");
+        }
 
-        completeReturnIfBothConfirmed(request, now);
+        ItemRequest completed = tryCompleteReturnAtomically(updated, now);
+        if (completed != null) {
+            return mapToResponse(completed);
+        }
 
-        ItemRequest saved = itemRequestRepository.save(request);
-
-        if (saved.getStatus() == RequestStatus.COMPLETED) {
-            awardPointsForCompletedReturn(saved);
-            notifyReturnCompleted(saved);
-        } else {
+        ItemRequest latest = getRequest(request.getId());
+        if (latest.getStatus() == RequestStatus.ACCEPTED) {
             notifyRequestEvent(
-                    saved.getClaimantId(),
+                    latest.getClaimantId(),
                     "Item Handover Confirmed",
                     "The finder has confirmed handing over the item. Please confirm receipt once you have received it.",
                     "HANDOVER_CONFIRMED",
-                    saved.getId()
+                    latest.getId()
             );
         }
 
-        return mapToResponse(saved);
+        return mapToResponse(latest);
     }
 
-    // 9. Claimant confirms receipt
+    // 9. Claimant confirms receipt (atomic conditional update)
     public ItemRequestResponse confirmReceipt(
             String requestId,
             String email
@@ -455,28 +542,39 @@ public class ItemRequestService {
 
         LocalDateTime now = LocalDateTime.now();
 
-        request.setClaimantReceiptConfirmed(true);
-        request.setReceiptConfirmedAt(now);
-        request.setUpdatedAt(now);
+        ItemRequest updated = mongoTemplate.findAndModify(
+                Query.query(Criteria.where("_id").is(request.getId())
+                        .and("claimantId").is(claimant.getId())
+                        .and("status").is(RequestStatus.ACCEPTED)
+                        .and("claimantReceiptConfirmed").ne(true)),
+                new Update()
+                        .set("claimantReceiptConfirmed", true)
+                        .set("receiptConfirmedAt", now)
+                        .set("updatedAt", now),
+                FindAndModifyOptions.options().returnNew(true),
+                ItemRequest.class
+        );
+        if (updated == null) {
+            throw new IllegalArgumentException("Receipt has already been confirmed");
+        }
 
-        completeReturnIfBothConfirmed(request, now);
+        ItemRequest completed = tryCompleteReturnAtomically(updated, now);
+        if (completed != null) {
+            return mapToResponse(completed);
+        }
 
-        ItemRequest saved = itemRequestRepository.save(request);
-
-        if (saved.getStatus() == RequestStatus.COMPLETED) {
-            awardPointsForCompletedReturn(saved);
-            notifyReturnCompleted(saved);
-        } else {
+        ItemRequest latest = getRequest(request.getId());
+        if (latest.getStatus() == RequestStatus.ACCEPTED) {
             notifyRequestEvent(
-                    saved.getFinderId(),
+                    latest.getFinderId(),
                     "Item Receipt Confirmed",
                     "The claimant has confirmed receiving the item. Waiting for your handover confirmation to complete the return.",
                     "RECEIPT_CONFIRMED",
-                    saved.getId()
+                    latest.getId()
             );
         }
 
-        return mapToResponse(saved);
+        return mapToResponse(latest);
     }
 
     // 9a. Schedule or update optional campus handover meetup
@@ -492,18 +590,26 @@ public class ItemRequestService {
         verifyAccepted(request);
 
         LocalDateTime now = LocalDateTime.now();
-        request.setScheduledLocation(scheduleRequest.getLocation().name());
-        request.setScheduledAt(scheduleRequest.getScheduledAt());
-        request.setScheduledByUserId(actor.getId());
-        request.setScheduledByName(actor.getName());
-        request.setScheduledNotes(
-                scheduleRequest.getNotes() == null || scheduleRequest.getNotes().isBlank()
-                        ? null
-                        : scheduleRequest.getNotes().trim()
-        );
-        request.setUpdatedAt(now);
+        String cleanNotes = scheduleRequest.getNotes() == null || scheduleRequest.getNotes().isBlank()
+                ? null
+                : scheduleRequest.getNotes().trim();
 
-        ItemRequest saved = itemRequestRepository.save(request);
+        ItemRequest saved = mongoTemplate.findAndModify(
+                Query.query(Criteria.where("_id").is(request.getId())
+                        .and("status").is(RequestStatus.ACCEPTED)),
+                new Update()
+                        .set("scheduledLocation", scheduleRequest.getLocation().name())
+                        .set("scheduledAt", scheduleRequest.getScheduledAt())
+                        .set("scheduledByUserId", actor.getId())
+                        .set("scheduledByName", actor.getName())
+                        .set("scheduledNotes", cleanNotes)
+                        .set("updatedAt", now),
+                FindAndModifyOptions.options().returnNew(true),
+                ItemRequest.class
+        );
+        if (saved == null) {
+            throw new IllegalArgumentException("Return coordination is allowed only for accepted requests");
+        }
 
         String recipientId = Objects.equals(actor.getId(), request.getFinderId())
                 ? request.getClaimantId()
@@ -539,18 +645,28 @@ public class ItemRequestService {
         long ttlMinutes = Math.max(1L, qrTokenTtlMinutes);
         LocalDateTime expiresAt = now.plusMinutes(ttlMinutes);
 
-        request.setQrTokenHash(sha256Hex(rawToken));
-        request.setQrTokenExpiresAt(expiresAt);
-        request.setQrTokenUsed(false);
-        request.setQrTokenUsedAt(null);
-        request.setUpdatedAt(now);
-        itemRequestRepository.save(request);
+        ItemRequest updated = mongoTemplate.findAndModify(
+                Query.query(Criteria.where("_id").is(request.getId())
+                        .and("finderId").is(finder.getId())
+                        .and("status").is(RequestStatus.ACCEPTED)),
+                new Update()
+                        .set("qrTokenHash", sha256Hex(rawToken))
+                        .set("qrTokenExpiresAt", expiresAt)
+                        .set("qrTokenUsed", false)
+                        .unset("qrTokenUsedAt")
+                        .set("updatedAt", now),
+                FindAndModifyOptions.options().returnNew(true),
+                ItemRequest.class
+        );
+        if (updated == null) {
+            throw new IllegalArgumentException("Return confirmation is allowed only for accepted requests");
+        }
 
-        String qrPayload = QR_PREFIX + request.getId() + ":" + rawToken;
-        return new QrTokenResponse(request.getId(), qrPayload, expiresAt, ttlMinutes * 60L);
+        String qrPayload = QR_PREFIX + updated.getId() + ":" + rawToken;
+        return new QrTokenResponse(updated.getId(), qrPayload, expiresAt, ttlMinutes * 60L);
     }
 
-    // 9c. Claimant scans the finder's QR code to verify physical handover and complete return
+    // 9c. Claimant scans the finder's QR code to verify physical handover atomically and complete return once
     public ItemRequestResponse verifyQrHandover(
             String expectedRequestId,
             String qrPayload,
@@ -596,34 +712,43 @@ public class ItemRequestService {
             throw new IllegalArgumentException("QR code has expired. Ask the finder to generate a new one.");
         }
 
+        String actualHash = sha256Hex(rawToken);
         byte[] expectedBytes = request.getQrTokenHash().getBytes(StandardCharsets.UTF_8);
-        byte[] actualBytes = sha256Hex(rawToken).getBytes(StandardCharsets.UTF_8);
+        byte[] actualBytes = actualHash.getBytes(StandardCharsets.UTF_8);
         if (!MessageDigest.isEqual(expectedBytes, actualBytes)) {
             throw new IllegalArgumentException("Invalid QR code");
         }
 
-        request.setQrTokenUsed(true);
-        request.setQrTokenUsedAt(now);
+        LocalDateTime handoverTs = request.getHandoverConfirmedAt() != null ? request.getHandoverConfirmedAt() : now;
+        LocalDateTime receiptTs = request.getReceiptConfirmedAt() != null ? request.getReceiptConfirmedAt() : now;
 
-        if (!request.isFinderHandoverConfirmed()) {
-            request.setFinderHandoverConfirmed(true);
-            request.setHandoverConfirmedAt(now);
+        ItemRequest completed = mongoTemplate.findAndModify(
+                Query.query(Criteria.where("_id").is(parsedRequestId)
+                        .and("claimantId").is(claimant.getId())
+                        .and("status").is(RequestStatus.ACCEPTED)
+                        .and("qrTokenUsed").ne(true)
+                        .and("qrTokenHash").is(actualHash)
+                        .and("qrTokenExpiresAt").gte(now)),
+                new Update()
+                        .set("qrTokenUsed", true)
+                        .set("qrTokenUsedAt", now)
+                        .set("finderHandoverConfirmed", true)
+                        .set("claimantReceiptConfirmed", true)
+                        .set("handoverConfirmedAt", handoverTs)
+                        .set("receiptConfirmedAt", receiptTs)
+                        .set("status", RequestStatus.COMPLETED)
+                        .set("completedAt", now)
+                        .set("updatedAt", now),
+                FindAndModifyOptions.options().returnNew(true),
+                ItemRequest.class
+        );
+
+        if (completed == null) {
+            throw new IllegalArgumentException("This QR code has already been used or the handover is already completed");
         }
-        if (!request.isClaimantReceiptConfirmed()) {
-            request.setClaimantReceiptConfirmed(true);
-            request.setReceiptConfirmedAt(now);
-        }
-        request.setUpdatedAt(now);
 
-        completeReturnIfBothConfirmed(request, now);
-
-        ItemRequest saved = itemRequestRepository.save(request);
-        if (saved.getStatus() == RequestStatus.COMPLETED) {
-            awardPointsForCompletedReturn(saved);
-            notifyReturnCompleted(saved);
-        }
-
-        return mapToResponse(saved);
+        finalizeAssociatedRecordsAndReward(completed, now);
+        return mapToResponse(completed);
     }
 
     private String sha256Hex(String value) {
@@ -636,45 +761,65 @@ public class ItemRequestService {
         }
     }
 
-    // 10. Complete return after both confirmations
-    private void completeReturnIfBothConfirmed(
+    // 10. Atomically complete return once when both parties have confirmed
+    private ItemRequest tryCompleteReturnAtomically(
             ItemRequest request,
             LocalDateTime now
     ) {
-
-        if (!request.isFinderHandoverConfirmed()
-                || !request.isClaimantReceiptConfirmed()) {
-            return;
+        if (!request.isFinderHandoverConfirmed() || !request.isClaimantReceiptConfirmed()) {
+            return null;
         }
 
-        FoundItem foundItem = getFoundItem(request.getFoundItemId());
-        LostReport lostReport = getLostReport(request.getLostReportId());
-
-        if (!"CLAIMED".equals(foundItem.getStatus())
-                || !"MATCHED".equals(lostReport.getStatus())) {
-            throw new IllegalArgumentException(
-                    "The associated records are not in a valid state for closure"
-            );
+        ItemRequest completed = mongoTemplate.findAndModify(
+                Query.query(Criteria.where("_id").is(request.getId())
+                        .and("status").is(RequestStatus.ACCEPTED)
+                        .and("finderHandoverConfirmed").is(true)
+                        .and("claimantReceiptConfirmed").is(true)),
+                new Update()
+                        .set("status", RequestStatus.COMPLETED)
+                        .set("completedAt", now)
+                        .set("updatedAt", now),
+                FindAndModifyOptions.options().returnNew(true),
+                ItemRequest.class
+        );
+        if (completed == null) {
+            return null;
         }
 
-        foundItem.setStatus("RETURNED");
-        foundItem.setArchived(true);
-        foundItem.setArchivedAt(now);
-        foundItem.setUpdatedAt(now);
+        finalizeAssociatedRecordsAndReward(completed, now);
+        return completed;
+    }
 
-        lostReport.setStatus("CLOSED");
-        lostReport.setArchived(true);
-        lostReport.setArchivedAt(now);
-        lostReport.setUpdatedAt(now);
+    private void finalizeAssociatedRecordsAndReward(
+            ItemRequest completed,
+            LocalDateTime now
+    ) {
+        mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(completed.getFoundItemId())
+                        .and("status").is("CLAIMED")),
+                new Update()
+                        .set("status", "RETURNED")
+                        .set("archived", true)
+                        .set("archivedAt", now)
+                        .set("updatedAt", now),
+                FoundItem.class
+        );
 
-        request.setStatus(RequestStatus.COMPLETED);
-        request.setCompletedAt(now);
-        request.setUpdatedAt(now);
+        mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(completed.getLostReportId())
+                        .and("status").is("MATCHED")),
+                new Update()
+                        .set("status", "CLOSED")
+                        .set("archived", true)
+                        .set("archivedAt", now)
+                        .set("updatedAt", now),
+                LostReport.class
+        );
 
-        foundItemRepository.save(foundItem);
-        lostReportRepository.save(lostReport);
-        matchingService.removeMatchesForFoundItem(foundItem.getId());
-        matchingService.removeMatchesForLostReport(lostReport.getId());
+        matchingService.removeMatchesForFoundItem(completed.getFoundItemId());
+        matchingService.removeMatchesForLostReport(completed.getLostReportId());
+        awardPointsForCompletedReturn(completed);
+        notifyReturnCompleted(completed);
     }
 
     private void awardPointsForCompletedReturn(ItemRequest savedRequest) {

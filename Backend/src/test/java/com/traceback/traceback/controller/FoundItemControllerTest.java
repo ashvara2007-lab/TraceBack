@@ -272,4 +272,40 @@ class FoundItemControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.complaintNumber").value("LOST-0001"));
     }
+
+    @Test
+    void createFoundItem_withOversizedTitleOrDescription_returnsValidationErrors() throws Exception {
+        String longTitle = "A".repeat(121);
+        String longDesc = "B".repeat(2001);
+        String json = """
+                {
+                  "title": "%s",
+                  "description": "%s",
+                  "category": "ELECTRONICS",
+                  "location": "LIBRARY",
+                  "foundDate": "2026-12-01T10:15:00"
+                }
+                """.formatted(longTitle, longDesc);
+
+        MockMultipartFile invalidPart = new MockMultipartFile(
+                "item",
+                "",
+                MediaType.APPLICATION_JSON_VALUE,
+                json.getBytes(StandardCharsets.UTF_8)
+        );
+        MockMultipartFile validImage = new MockMultipartFile(
+                "image",
+                "valid.png",
+                MediaType.IMAGE_PNG_VALUE,
+                new byte[]{(byte) 0x89, 0x50, 0x4E, 0x47}
+        );
+
+        mockMvc.perform(multipart("/api/found-items")
+                        .file(invalidPart)
+                        .file(validImage)
+                        .principal(TEST_AUTH))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.validationErrors.title").value("Item title must not exceed 120 characters"))
+                .andExpect(jsonPath("$.validationErrors.description").value("Description must not exceed 2000 characters"));
+    }
 }

@@ -56,15 +56,19 @@ public class FoundItemController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate,
-            @RequestParam(required = false) String sort
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size,
+            Authentication authentication
     ) {
         boolean hasFilter = q != null || category != null || location != null
                 || brand != null || status != null || fromDate != null || toDate != null || sort != null;
+        String viewerEmail = authentication != null ? authentication.getName() : null;
 
         return ResponseEntity.ok(
                 hasFilter
-                        ? foundItemService.searchFoundItems(q, category, location, brand, status, fromDate, toDate, sort)
-                        : foundItemService.getAllFoundItems()
+                        ? foundItemService.searchFoundItems(q, category, location, brand, status, fromDate, toDate, sort, viewerEmail, page, size)
+                        : foundItemService.getAllFoundItems(viewerEmail, page, size)
         );
     }
 
@@ -80,11 +84,15 @@ public class FoundItemController {
 
     @GetMapping("/{id}")
     public ResponseEntity<FoundItemResponse> getFoundItem(
-            @PathVariable String id
+            @PathVariable String id,
+            Authentication authentication
     ) {
 
         return ResponseEntity.ok(
-                foundItemService.getFoundItemById(id)
+                foundItemService.getFoundItemById(
+                        id,
+                        authentication != null ? authentication.getName() : null
+                )
         );
     }
 

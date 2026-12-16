@@ -20,6 +20,19 @@ public interface FoundItemRepository
 
     List<FoundItem> findByStatus(String status);
 
+    @Query("{ 'archived': { '$ne': true }, 'status': { '$ne': 'RETURNED' } }")
+    List<FoundItem> findAllActiveItems();
+
+    @Query(value = "{ 'status': ?0, 'archived': { '$ne': true } }", count = true)
+    long countActiveByStatus(String status);
+
+    @Query("{ 'status': ?0, 'archived': { '$ne': true }, 'foundDate': { '$gte': ?1, '$lte': ?2 } }")
+    List<FoundItem> findActiveCandidatesInDateWindow(
+            String status,
+            LocalDateTime startDate,
+            LocalDateTime endDate
+    );
+
     Optional<FoundItem> findByImageId(String imageId);
 
     @Query("{ 'category': ?0, 'location': ?1, 'foundDate': { '$gte': ?2, '$lt': ?3 }, 'status': ?4 }")

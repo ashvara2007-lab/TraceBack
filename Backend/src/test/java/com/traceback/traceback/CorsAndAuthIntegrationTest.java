@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
@@ -26,8 +27,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@TestPropertySource(properties = "spring.mongodb.database=TraceBack_AuditTest")
-class CorsAndAuthIntegrationTest {
+class CorsAndAuthIntegrationTest extends IsolatedMongoTestSupport {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -37,9 +37,13 @@ class CorsAndAuthIntegrationTest {
     @Autowired
     private UserRepository userRepository;
 
+    @Autowired
+    private MongoTemplate mongoTemplate;
+
     @BeforeEach
     @AfterEach
     void cleanUsers() {
+        assertIsolatedTestDatabase(mongoTemplate);
         userRepository.deleteAll();
     }
 

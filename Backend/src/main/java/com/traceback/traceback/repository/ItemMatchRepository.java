@@ -16,6 +16,8 @@ public interface ItemMatchRepository extends MongoRepository<ItemMatch, String> 
 
     boolean existsByLostOwnerIdAndFoundItemId(String lostOwnerId, String foundItemId);
 
+    long countByLostOwnerId(String lostOwnerId);
+
     void deleteByLostReportId(String lostReportId);
 
     void deleteByFoundItemId(String foundItemId);

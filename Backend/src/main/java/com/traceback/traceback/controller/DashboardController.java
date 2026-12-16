@@ -54,15 +54,11 @@ public class DashboardController {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        long activeLost = lostReportRepository.findAll().stream()
-                .filter(r -> !r.isArchived() && "OPEN".equals(r.getStatus()))
-                .count();
+        long activeLost = lostReportRepository.countActiveByStatus("OPEN");
 
-        long activeFound = foundItemRepository.findAll().stream()
-                .filter(f -> !f.isArchived() && "AVAILABLE".equals(f.getStatus()))
-                .count();
+        long activeFound = foundItemRepository.countActiveByStatus("AVAILABLE");
 
-        long potentialMatches = matchingService.getMyMatches(email).size();
+        long potentialMatches = matchingService.countActiveMatchesForOwner(user.getId());
 
         long pendingSent = itemRequestRepository.findByClaimantId(user.getId()).stream()
                 .filter(r -> r.getStatus() == RequestStatus.PENDING)

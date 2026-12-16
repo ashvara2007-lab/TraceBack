@@ -5,6 +5,7 @@ import com.traceback.traceback.model.User;
 import com.traceback.traceback.repository.UserRepository;
 import com.traceback.traceback.service.ImageService;
 
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
@@ -55,6 +56,8 @@ public class ImageController {
         }
 
         return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header("X-Content-Type-Options", "nosniff")
                 .contentType(mediaType)
                 .body(image);
     }

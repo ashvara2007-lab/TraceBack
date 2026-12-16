@@ -24,6 +24,7 @@ import com.traceback.traceback.repository.NotificationRepository;
 import com.traceback.traceback.repository.UserRepository;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -107,7 +108,14 @@ public class UserProfileService {
         user.setStudentId(cleanOptional(request.getStudentId()));
         user.setUpdatedAt(LocalDateTime.now());
 
-        User savedUser = userRepository.save(user);
+        User savedUser;
+        try {
+            savedUser = userRepository.save(user);
+        } catch (DuplicateKeyException ex) {
+            throw new ResourceConflictException(
+                    "Mobile number is already registered to another account"
+            );
+        }
         return mapToProfileResponse(savedUser);
     }
 
@@ -128,7 +136,14 @@ public class UserProfileService {
         user.setPhoneNumber(phoneNumber);
         user.setUpdatedAt(LocalDateTime.now());
 
-        User savedUser = userRepository.save(user);
+        User savedUser;
+        try {
+            savedUser = userRepository.save(user);
+        } catch (DuplicateKeyException ex) {
+            throw new ResourceConflictException(
+                    "Mobile number is already registered to another account"
+            );
+        }
         return mapToProfileResponse(savedUser);
     }
 
@@ -345,6 +360,10 @@ public class UserProfileService {
         String otherUserId = isClaimant
                 ? itemRequest.getFinderId()
                 : itemRequest.getClaimantId();
+
+        if (otherUserId == null || otherUserId.isBlank()) {
+            throw new ReportNotFoundException("Contact user is no longer available");
+        }
 
         User otherUser = userRepository.findById(otherUserId)
                 .orElseThrow(() ->

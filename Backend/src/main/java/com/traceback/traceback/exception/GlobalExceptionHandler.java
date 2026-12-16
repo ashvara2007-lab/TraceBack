@@ -5,6 +5,8 @@ import com.traceback.traceback.dto.ApiErrorResponse;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 
@@ -74,6 +76,20 @@ public class GlobalExceptionHandler {
                 HttpStatus.CONFLICT,
                 "Conflict",
                 exception.getMessage(),
+                request
+        );
+    }
+
+    @ExceptionHandler({DuplicateKeyException.class, OptimisticLockingFailureException.class})
+    public ResponseEntity<ApiErrorResponse> handleDataIntegrityOrConcurrencyConflict(
+            Exception exception,
+            HttpServletRequest request
+    ) {
+
+        return createResponse(
+                HttpStatus.CONFLICT,
+                "Conflict",
+                "The record already exists or was modified concurrently. Please retry.",
                 request
         );
     }

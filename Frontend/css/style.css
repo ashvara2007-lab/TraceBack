@@ -17,7 +17,7 @@
   --success-border: #A7F3D0;
 
   --warning: #F59E0B;
-  --warning-text: #B45309;
+  --warning-text: #92400E;
   --warning-soft: #FFFBEB;
   --warning-border: #FDE68A;
 
@@ -28,8 +28,8 @@
   --danger-border: #FECACA;
 
   --text-primary: #0B1220;
-  --text-secondary: #5B657A;
-  --text-muted: #94A3B8;
+  --text-secondary: #475569;
+  --text-muted: #525E70;
   --border: rgba(15, 23, 42, 0.09);
   --border-strong: rgba(15, 23, 42, 0.16);
 
