@@ -3,11 +3,15 @@ package com.traceback.traceback.security;
 import com.traceback.traceback.model.User;
 import com.traceback.traceback.repository.UserRepository;
 
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -39,10 +43,29 @@ public class CustomUserDetailsService implements UserDetailsService {
                 ? "{noop}" + UUID.randomUUID()
                 : user.getPassword();
 
-        return org.springframework.security.core.userdetails.User
-                .withUsername(user.getEmail())
-                .password(encodedPassword)
-                .authorities("USER")
-                .build();
+        return new TraceBackUserDetails(
+                user.getEmail(),
+                encodedPassword,
+                List.of(new SimpleGrantedAuthority("USER")),
+                user.getTokenVersion()
+        );
+    }
+
+    public static final class TraceBackUserDetails extends org.springframework.security.core.userdetails.User {
+        private final long tokenVersion;
+
+        public TraceBackUserDetails(
+                String username,
+                String password,
+                Collection<? extends GrantedAuthority> authorities,
+                long tokenVersion
+        ) {
+            super(username, password, authorities);
+            this.tokenVersion = tokenVersion;
+        }
+
+        public long getTokenVersion() {
+            return tokenVersion;
+        }
     }
 }

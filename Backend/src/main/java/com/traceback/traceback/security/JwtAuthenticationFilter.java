@@ -56,11 +56,19 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             if (jwtService.isTokenValid(token)) {
 
                 String email = jwtService.extractEmail(token);
+                long tokenVersion = jwtService.extractTokenVersion(token);
 
                 if (SecurityContextHolder.getContext().getAuthentication() == null) {
 
                     UserDetails userDetails =
                             userDetailsService.loadUserByUsername(email);
+
+                    if (userDetails instanceof CustomUserDetailsService.TraceBackUserDetails tbUser
+                            && tokenVersion != tbUser.getTokenVersion()) {
+                        SecurityContextHolder.clearContext();
+                        filterChain.doFilter(request, response);
+                        return;
+                    }
 
                     UsernamePasswordAuthenticationToken authentication =
                             new UsernamePasswordAuthenticationToken(

@@ -22,6 +22,7 @@ public class PointTransaction {
     private String actionType;
     private String referenceId;
     private String description;
+    private Boolean balanceApplied;
     private LocalDateTime createdAt;
 
     public PointTransaction() {
@@ -51,6 +52,10 @@ public class PointTransaction {
         return description;
     }
 
+    public Boolean getBalanceApplied() {
+        return balanceApplied;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -77,6 +82,10 @@ public class PointTransaction {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public void setBalanceApplied(Boolean balanceApplied) {
+        this.balanceApplied = balanceApplied;
     }
 
     public void setCreatedAt(LocalDateTime createdAt) {

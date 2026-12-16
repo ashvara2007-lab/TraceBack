@@ -10,13 +10,18 @@ import com.traceback.traceback.model.User;
 import com.traceback.traceback.repository.PointTransactionRepository;
 import com.traceback.traceback.repository.UserRepository;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -30,21 +35,47 @@ public class PointsService {
     private final PointTransactionRepository pointTransactionRepository;
     private final UserRepository userRepository;
     private final MongoTemplate mongoTemplate;
+    private final PlatformTransactionManager transactionManager;
 
     @Value("${app.points.found-item-reported:5}")
-    private int foundItemPoints;
+    private int foundItemPoints = 5;
 
     @Value("${app.points.return-completed-finder:25}")
-    private int returnFinderPoints;
+    private int returnFinderPoints = 25;
 
     public PointsService(
             PointTransactionRepository pointTransactionRepository,
             UserRepository userRepository,
             MongoTemplate mongoTemplate
     ) {
+        this(pointTransactionRepository, userRepository, mongoTemplate, (PlatformTransactionManager) null);
+    }
+
+    @Autowired
+    public PointsService(
+            PointTransactionRepository pointTransactionRepository,
+            UserRepository userRepository,
+            MongoTemplate mongoTemplate,
+            ObjectProvider<PlatformTransactionManager> transactionManagerProvider
+    ) {
+        this(
+                pointTransactionRepository,
+                userRepository,
+                mongoTemplate,
+                transactionManagerProvider != null ? transactionManagerProvider.getIfAvailable() : null
+        );
+    }
+
+    public PointsService(
+            PointTransactionRepository pointTransactionRepository,
+            UserRepository userRepository,
+            MongoTemplate mongoTemplate,
+            PlatformTransactionManager transactionManager
+    ) {
         this.pointTransactionRepository = pointTransactionRepository;
         this.userRepository = userRepository;
         this.mongoTemplate = mongoTemplate;
+        this.transactionManager = transactionManager;
     }
 
     /**
@@ -88,6 +119,37 @@ public class PointsService {
         );
     }
 
+    /**
+     * Recovers any pending ledger transactions whose balance update did not yet complete
+     * (e.g. crash between inserting a non-transactional ledger entry and updating User.totalPoints).
+     */
+    public int reconcilePendingLedgerEntries(String userId) {
+        if (userId == null || userId.isBlank()) {
+            return 0;
+        }
+        List<PointTransaction> pending = mongoTemplate.find(
+                Query.query(Criteria.where("userId").is(userId).and("balanceApplied").is(false)),
+                PointTransaction.class
+        );
+        if (pending == null || pending.isEmpty()) {
+            return 0;
+        }
+        int recoveredCount = 0;
+        for (PointTransaction entry : pending) {
+            PointTransaction claimed = mongoTemplate.findAndModify(
+                    Query.query(Criteria.where("_id").is(entry.getId()).and("balanceApplied").is(false)),
+                    new Update().set("balanceApplied", true),
+                    FindAndModifyOptions.options().returnNew(true),
+                    PointTransaction.class
+            );
+            if (claimed != null && claimed.getPoints() > 0) {
+                incrementUserBalanceAtomically(userId, claimed.getPoints());
+                recoveredCount++;
+            }
+        }
+        return recoveredCount;
+    }
+
     private void awardPointsOnce(
             String userId,
             int points,
@@ -99,6 +161,9 @@ public class PointsService {
             return;
         }
 
+        // Recover any previously aborted ledger entries before awarding new points
+        reconcilePendingLedgerEntries(userId);
+
         if (pointTransactionRepository.existsByUserIdAndActionTypeAndReferenceId(
                 userId, actionType, referenceId)) {
             return;
@@ -108,20 +173,40 @@ public class PointsService {
             return;
         }
 
-        PointTransaction tx = new PointTransaction();
-        tx.setUserId(userId);
-        tx.setPoints(points);
-        tx.setActionType(actionType);
-        tx.setReferenceId(referenceId);
-        tx.setDescription(description);
-        tx.setCreatedAt(LocalDateTime.now());
+        executeWithTransactionFallback(() -> {
+            PointTransaction tx = new PointTransaction();
+            tx.setUserId(userId);
+            tx.setPoints(points);
+            tx.setActionType(actionType);
+            tx.setReferenceId(referenceId);
+            tx.setDescription(description);
+            tx.setBalanceApplied(false);
+            tx.setCreatedAt(LocalDateTime.now());
 
-        try {
-            pointTransactionRepository.save(tx);
-        } catch (DuplicateKeyException ignored) {
+            PointTransaction saved;
+            try {
+                saved = pointTransactionRepository.save(tx);
+            } catch (DuplicateKeyException ignored) {
+                return;
+            }
+
+            applyLedgerEntryToBalance(saved);
+        });
+    }
+
+    private void applyLedgerEntryToBalance(PointTransaction saved) {
+        if (saved == null || Boolean.TRUE.equals(saved.getBalanceApplied())) {
             return;
         }
+        incrementUserBalanceAtomically(saved.getUserId(), saved.getPoints());
+        mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(saved.getId()).and("balanceApplied").is(false)),
+                new Update().set("balanceApplied", true),
+                PointTransaction.class
+        );
+    }
 
+    private void incrementUserBalanceAtomically(String userId, int points) {
         mongoTemplate.updateFirst(
                 Query.query(Criteria.where("_id").is(userId)),
                 new Update()
@@ -131,9 +216,42 @@ public class PointsService {
         );
     }
 
+    private void executeWithTransactionFallback(Runnable action) {
+        if (transactionManager == null) {
+            action.run();
+            return;
+        }
+        try {
+            new TransactionTemplate(transactionManager).executeWithoutResult(status -> action.run());
+        } catch (RuntimeException ex) {
+            if (isStandaloneNoTransactionError(ex)) {
+                action.run();
+            } else {
+                throw ex;
+            }
+        }
+    }
+
+    private boolean isStandaloneNoTransactionError(Throwable throwable) {
+        Throwable cursor = throwable;
+        while (cursor != null) {
+            String msg = cursor.getMessage();
+            if (msg != null && (msg.contains("Transaction numbers are only allowed on a replica set")
+                    || msg.contains("Sessions are not supported by the MongoDB cluster"))) {
+                return true;
+            }
+            cursor = cursor.getCause();
+        }
+        return false;
+    }
+
     public PointsSummaryResponse getMyPoints(String email) {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        if (reconcilePendingLedgerEntries(user.getId()) > 0) {
+            user = userRepository.findById(user.getId()).orElse(user);
+        }
 
         List<PointTransactionResponse> transactions = pointTransactionRepository
                 .findByUserIdOrderByCreatedAtDesc(user.getId())

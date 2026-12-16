@@ -22,7 +22,10 @@ import com.traceback.traceback.repository.ItemRequestRepository;
 import com.traceback.traceback.repository.LostReportRepository;
 import com.traceback.traceback.repository.NotificationRepository;
 import com.traceback.traceback.repository.UserRepository;
+import com.traceback.traceback.security.JwtService;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.access.AccessDeniedException;
@@ -49,6 +52,7 @@ public class UserProfileService {
     private final ImageService imageService;
     private final MatchingService matchingService;
     private final PointsService pointsService;
+    private final JwtService jwtService;
     private final List<String> departmentOptions;
     private final List<String> academicYearOptions;
 
@@ -62,6 +66,28 @@ public class UserProfileService {
             ImageService imageService,
             MatchingService matchingService,
             PointsService pointsService,
+            String departments,
+            String academicYears
+    ) {
+        this(
+                userRepository, itemRequestRepository, lostReportRepository, foundItemRepository,
+                notificationRepository, passwordEncoder, imageService, matchingService, pointsService,
+                null, departments, academicYears
+        );
+    }
+
+    @Autowired
+    public UserProfileService(
+            UserRepository userRepository,
+            ItemRequestRepository itemRequestRepository,
+            LostReportRepository lostReportRepository,
+            FoundItemRepository foundItemRepository,
+            NotificationRepository notificationRepository,
+            PasswordEncoder passwordEncoder,
+            ImageService imageService,
+            MatchingService matchingService,
+            PointsService pointsService,
+            ObjectProvider<JwtService> jwtServiceProvider,
             @Value("${app.profile.departments:Computer Science and Engineering,Information Technology,Electronics and Communication Engineering,Mechanical Engineering,Other}") String departments,
             @Value("${app.profile.academic-years:First Year,Second Year,Third Year,Fourth Year}") String academicYears
     ) {
@@ -74,6 +100,7 @@ public class UserProfileService {
         this.imageService = imageService;
         this.matchingService = matchingService;
         this.pointsService = pointsService;
+        this.jwtService = jwtServiceProvider != null ? jwtServiceProvider.getIfAvailable() : null;
         this.departmentOptions = parseOptions(departments);
         this.academicYearOptions = parseOptions(academicYears);
     }
@@ -190,8 +217,15 @@ public class UserProfileService {
         return mapToProfileResponse(userRepository.save(user));
     }
 
-    // 7. Change the authenticated user's password
+    // 7. Change the authenticated user's password and invalidate prior JWTs via tokenVersion increment
     public void changePassword(
+            ChangePasswordRequest request,
+            String email
+    ) {
+        changePasswordAndIssueToken(request, email);
+    }
+
+    public String changePasswordAndIssueToken(
             ChangePasswordRequest request,
             String email
     ) {
@@ -215,9 +249,13 @@ public class UserProfileService {
             throw new IllegalArgumentException("New password must be different from current password");
         }
 
+        long nextVersion = user.getTokenVersion() + 1L;
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setTokenVersion(nextVersion);
         user.setUpdatedAt(LocalDateTime.now());
         userRepository.save(user);
+
+        return jwtService != null ? jwtService.generateToken(user.getEmail(), nextVersion) : null;
     }
 
     // 8. Permanently delete the authenticated user's account while preserving unrelated/completed records

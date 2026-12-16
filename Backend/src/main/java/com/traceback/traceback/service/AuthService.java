@@ -8,11 +8,15 @@ import com.traceback.traceback.exception.ResourceConflictException;
 import com.traceback.traceback.model.User;
 import com.traceback.traceback.repository.UserRepository;
 import com.traceback.traceback.security.JwtService;
+import com.traceback.traceback.security.LoginRateLimiter;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -26,6 +30,7 @@ public class AuthService {
     private final JwtService jwtService;
     private final AuthenticationManager authenticationManager;
     private final GoogleAuthService googleAuthService;
+    private final LoginRateLimiter loginRateLimiter;
 
     public AuthService(
             UserRepository userRepository,
@@ -34,11 +39,44 @@ public class AuthService {
             AuthenticationManager authenticationManager,
             GoogleAuthService googleAuthService
     ) {
+        this(userRepository, passwordEncoder, jwtService, authenticationManager, googleAuthService, new LoginRateLimiter());
+    }
+
+    @Autowired
+    public AuthService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService,
+            AuthenticationManager authenticationManager,
+            GoogleAuthService googleAuthService,
+            ObjectProvider<LoginRateLimiter> loginRateLimiterProvider
+    ) {
+        this(
+                userRepository,
+                passwordEncoder,
+                jwtService,
+                authenticationManager,
+                googleAuthService,
+                loginRateLimiterProvider != null
+                        ? loginRateLimiterProvider.getIfAvailable(LoginRateLimiter::new)
+                        : new LoginRateLimiter()
+        );
+    }
+
+    public AuthService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            JwtService jwtService,
+            AuthenticationManager authenticationManager,
+            GoogleAuthService googleAuthService,
+            LoginRateLimiter loginRateLimiter
+    ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.authenticationManager = authenticationManager;
         this.googleAuthService = googleAuthService;
+        this.loginRateLimiter = loginRateLimiter != null ? loginRateLimiter : new LoginRateLimiter();
     }
 
     public AuthResponse register(RegisterRequest request) {
@@ -88,15 +126,28 @@ public class AuthService {
     }
 
     public AuthResponse login(LoginRequest request) {
+        return login(request, "unknown");
+    }
+
+    public AuthResponse login(LoginRequest request, String clientIp) {
 
         String identifier = request.resolveIdentifier();
+        loginRateLimiter.checkAllowed(clientIp, identifier);
 
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        identifier,
-                        request.getPassword()
-                )
-        );
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            identifier,
+                            request.getPassword()
+                    )
+            );
+        } catch (AuthenticationException ex) {
+            loginRateLimiter.recordFailure(clientIp, identifier);
+            throw ex;
+        }
+
+        loginRateLimiter.resetFailures(clientIp, identifier);
 
         String resolvedEmail = authentication.getName();
 
@@ -107,7 +158,18 @@ public class AuthService {
     }
 
     public AuthResponse loginWithGoogle(String idToken) {
-        GoogleAuthService.GoogleUserInfo googleUser = googleAuthService.verifyIdToken(idToken);
+        return loginWithGoogle(idToken, "unknown");
+    }
+
+    public AuthResponse loginWithGoogle(String idToken, String clientIp) {
+        loginRateLimiter.checkIpAllowed(clientIp);
+        GoogleAuthService.GoogleUserInfo googleUser;
+        try {
+            googleUser = googleAuthService.verifyIdToken(idToken);
+        } catch (AuthenticationException ex) {
+            loginRateLimiter.recordIpFailure(clientIp);
+            throw ex;
+        }
         LocalDateTime now = LocalDateTime.now();
 
         User user = userRepository.findByGoogleSubject(googleUser.subject()).orElse(null);
@@ -148,7 +210,7 @@ public class AuthService {
     }
 
     private AuthResponse toAuthResponse(User user) {
-        String token = jwtService.generateToken(user.getEmail());
+        String token = jwtService.generateToken(user.getEmail(), user.getTokenVersion());
         return new AuthResponse(
                 token,
                 user.getId(),

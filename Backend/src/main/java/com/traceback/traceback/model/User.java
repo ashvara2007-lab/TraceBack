@@ -39,6 +39,7 @@ public class User {
 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private long tokenVersion;
 
     public User() {
     }
@@ -117,6 +118,10 @@ public class User {
         return updatedAt;
     }
 
+    public long getTokenVersion() {
+        return tokenVersion;
+    }
+
     public void setId(String id) {
         this.id = id;
     }
@@ -183,5 +188,9 @@ public class User {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public void setTokenVersion(long tokenVersion) {
+        this.tokenVersion = tokenVersion;
     }
 }

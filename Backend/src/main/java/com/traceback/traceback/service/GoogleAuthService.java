@@ -2,6 +2,7 @@ package com.traceback.traceback.service;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.json.JsonParser;
 import org.springframework.boot.json.JsonParserFactory;
@@ -17,34 +18,58 @@ import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
 import java.security.PublicKey;
 import java.security.spec.RSAPublicKeySpec;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 public class GoogleAuthService {
 
     private static final String GOOGLE_CERTS_URL = "https://www.googleapis.com/oauth2/v3/certs";
     private static final List<String> VALID_ISSUERS = List.of("https://accounts.google.com", "accounts.google.com");
+    private static final Pattern MAX_AGE_PATTERN = Pattern.compile("max-age=(\\d+)", Pattern.CASE_INSENSITIVE);
+    private static final Duration MIN_TTL = Duration.ofMinutes(5);
+    private static final Duration DEFAULT_TTL = Duration.ofHours(6);
+    private static final Duration MAX_TTL = Duration.ofHours(12);
 
     private final JsonParser jsonParser = JsonParserFactory.getJsonParser();
     private final HttpClient httpClient = HttpClient.newBuilder()
             .connectTimeout(Duration.ofSeconds(8))
             .build();
+    private final Clock clock;
+    private final Duration minRefreshCooldown;
 
-    private final Map<String, PublicKey> keyCache = new ConcurrentHashMap<>();
+    private volatile Map<String, PublicKey> keyCache = Map.of();
     private volatile Instant cacheExpiresAt = Instant.EPOCH;
+    private volatile Instant lastRefreshAttemptAt = Instant.EPOCH;
 
     @Value("${app.google.client-id:}")
     private String googleClientId;
 
+    @Autowired
+    public GoogleAuthService(
+            @Value("${app.google.jwks-min-refresh-seconds:60}") long minRefreshSeconds
+    ) {
+        this(Clock.systemUTC(), Duration.ofSeconds(Math.max(0L, minRefreshSeconds)));
+    }
+
     public GoogleAuthService() {
+        this(Clock.systemUTC(), Duration.ofSeconds(60));
+    }
+
+    protected GoogleAuthService(Clock clock, Duration minRefreshCooldown) {
+        this.clock = clock != null ? clock : Clock.systemUTC();
+        this.minRefreshCooldown = minRefreshCooldown != null ? minRefreshCooldown : Duration.ofSeconds(60);
     }
 
     public boolean isGoogleConfigured() {
@@ -142,10 +167,13 @@ public class GoogleAuthService {
     }
 
     protected PublicKey fetchPublicKey(String kid) {
-        if (Instant.now().isBefore(cacheExpiresAt) && keyCache.containsKey(kid)) {
-            return keyCache.get(kid);
+        Instant now = clock.instant();
+        Map<String, PublicKey> snapshot = keyCache;
+        if (now.isBefore(cacheExpiresAt) && snapshot.containsKey(kid)) {
+            return snapshot.get(kid);
         }
-        refreshGoogleCerts();
+
+        refreshGoogleCertsIfAllowed(kid);
         PublicKey key = keyCache.get(kid);
         if (key == null) {
             throw new BadCredentialsException("Google signing key not recognized");
@@ -153,25 +181,26 @@ public class GoogleAuthService {
         return key;
     }
 
-    private synchronized void refreshGoogleCerts() {
-        try {
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create(GOOGLE_CERTS_URL))
-                    .timeout(Duration.ofSeconds(8))
-                    .GET()
-                    .build();
-            HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
-            if (res.statusCode() != 200) {
-                throw new IllegalStateException("Unable to fetch Google public keys");
-            }
+    private synchronized void refreshGoogleCertsIfAllowed(String requestedKid) {
+        Instant now = clock.instant();
+        if (now.isBefore(cacheExpiresAt) && keyCache.containsKey(requestedKid)) {
+            return;
+        }
+        // Prevent unknown-kid cache-busting DoS: enforce cooldown between refresh HTTP calls
+        if (!keyCache.isEmpty() && now.isBefore(lastRefreshAttemptAt.plus(minRefreshCooldown))) {
+            return;
+        }
+        lastRefreshAttemptAt = now;
 
-            Map<String, Object> root = jsonParser.parseMap(res.body());
+        try {
+            JwksFetchResult fetched = fetchGoogleJwksPayload();
+            Map<String, Object> root = jsonParser.parseMap(fetched.body());
             Object keysObj = root.get("keys");
             if (!(keysObj instanceof List<?> keys)) {
                 throw new IllegalStateException("Unexpected Google JWKS payload");
             }
 
-            keyCache.clear();
+            Map<String, PublicKey> nextKeys = new HashMap<>();
             KeyFactory keyFactory = KeyFactory.getInstance("RSA");
             for (Object entry : keys) {
                 if (!(entry instanceof Map<?, ?> jwk)) {
@@ -189,14 +218,64 @@ public class GoogleAuthService {
                 BigInteger modulus = new BigInteger(1, Base64.getUrlDecoder().decode(n));
                 BigInteger exponent = new BigInteger(1, Base64.getUrlDecoder().decode(e));
                 PublicKey pub = keyFactory.generatePublic(new RSAPublicKeySpec(modulus, exponent));
-                keyCache.put(kid, pub);
+                nextKeys.put(kid, pub);
             }
-            cacheExpiresAt = Instant.now().plus(Duration.ofHours(6));
+
+            if (nextKeys.isEmpty()) {
+                throw new IllegalStateException("Google JWKS response contained no valid RSA signing keys");
+            }
+
+            // Atomically swap only after validation succeeds so failures never wipe existing valid keys
+            this.keyCache = Collections.unmodifiableMap(nextKeys);
+            this.cacheExpiresAt = now.plus(resolveCacheTtl(fetched.cacheControlHeader()));
         } catch (BadCredentialsException ex) {
             throw ex;
         } catch (Exception ex) {
-            throw new IllegalStateException("Failed to verify Google authentication keys", ex);
+            // Preserve existing non-empty cache for valid keys during transient network errors
+            if (keyCache.isEmpty() || now.isAfter(cacheExpiresAt.plus(Duration.ofMinutes(30)))) {
+                throw new IllegalStateException("Failed to verify Google authentication keys", ex);
+            }
         }
+    }
+
+    protected JwksFetchResult fetchGoogleJwksPayload() throws Exception {
+        HttpRequest req = HttpRequest.newBuilder()
+                .uri(URI.create(GOOGLE_CERTS_URL))
+                .timeout(Duration.ofSeconds(8))
+                .GET()
+                .build();
+        HttpResponse<String> res = httpClient.send(req, HttpResponse.BodyHandlers.ofString());
+        if (res.statusCode() != 200) {
+            throw new IllegalStateException("Unable to fetch Google public keys");
+        }
+        String cacheControl = res.headers().firstValue("Cache-Control").orElse(null);
+        return new JwksFetchResult(res.body(), cacheControl);
+    }
+
+    private Duration resolveCacheTtl(String cacheControl) {
+        if (cacheControl == null || cacheControl.isBlank()) {
+            return DEFAULT_TTL;
+        }
+        Matcher matcher = MAX_AGE_PATTERN.matcher(cacheControl);
+        if (!matcher.find()) {
+            return DEFAULT_TTL;
+        }
+        try {
+            long seconds = Long.parseLong(matcher.group(1));
+            Duration parsed = Duration.ofSeconds(seconds);
+            if (parsed.compareTo(MIN_TTL) < 0) {
+                return MIN_TTL;
+            }
+            if (parsed.compareTo(MAX_TTL) > 0) {
+                return MAX_TTL;
+            }
+            return parsed;
+        } catch (NumberFormatException ignored) {
+            return DEFAULT_TTL;
+        }
+    }
+
+    public record JwksFetchResult(String body, String cacheControlHeader) {
     }
 
     public record GoogleUserInfo(String subject, String email, String name, boolean emailVerified) {

@@ -1,4 +1,4 @@
-import { api, uploadMultipartWithProgress, imageUrl, toLocalDateTime, getToken, setUnauthorizedHandler, abortPendingRequests } from "./api.js";
+import { api, uploadMultipartWithProgress, imageUrl, toLocalDateTime, getToken, setUnauthorizedHandler, abortPendingRequests, rotateToken } from "./api.js";
 import { login, register, getAuthConfig, googleLogin, logout, currentUser, updateStoredUser } from "./auth.js";
 
 const $ = (s, root = document) => root.querySelector(s);
@@ -2676,10 +2676,11 @@ $("#password-form").addEventListener("submit", async e => {
   }
   try {
     setBusy(btn, true, "Updating…");
-    await api("/api/users/me/password", {
+    const res = await api("/api/users/me/password", {
       method: "PUT",
       body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
     });
+    if (res?.token) rotateToken(res.token);
     form.reset();
     $("#change-password-dialog")?.close();
     toast("Password updated successfully.");

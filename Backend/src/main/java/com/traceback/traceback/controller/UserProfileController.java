@@ -95,7 +95,15 @@ public class UserProfileController {
             @Valid @RequestBody ChangePasswordRequest request,
             Authentication authentication
     ) {
-        userProfileService.changePassword(request, authentication.getName());
+        String newToken = userProfileService.changePasswordAndIssueToken(request, authentication.getName());
+        if (newToken != null && !newToken.isBlank()) {
+            return ResponseEntity.ok(
+                    Map.of(
+                            "message", "Password updated successfully",
+                            "token", newToken
+                    )
+            );
+        }
         return ResponseEntity.ok(
                 Map.of("message", "Password updated successfully")
         );

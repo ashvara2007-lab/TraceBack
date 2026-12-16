@@ -7,6 +7,7 @@ import com.traceback.traceback.dto.RegisterRequest;
 import com.traceback.traceback.service.AuthService;
 import com.traceback.traceback.service.GoogleAuthService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 
 import org.springframework.http.HttpStatus;
@@ -42,10 +43,11 @@ public class AuthController {
 
     @PostMapping("/login")
     public ResponseEntity<AuthResponse> login(
-            @Valid @RequestBody LoginRequest request
+            @Valid @RequestBody LoginRequest request,
+            HttpServletRequest httpRequest
     ) {
 
-        AuthResponse response = authService.login(request);
+        AuthResponse response = authService.login(request, resolveClientIp(httpRequest));
 
         return ResponseEntity.ok(response);
     }
@@ -60,8 +62,20 @@ public class AuthController {
 
     @PostMapping("/google")
     public ResponseEntity<AuthResponse> loginWithGoogle(
-            @Valid @RequestBody GoogleAuthRequest request
+            @Valid @RequestBody GoogleAuthRequest request,
+            HttpServletRequest httpRequest
     ) {
-        return ResponseEntity.ok(authService.loginWithGoogle(request.getIdToken()));
+        return ResponseEntity.ok(authService.loginWithGoogle(request.getIdToken(), resolveClientIp(httpRequest)));
+    }
+
+    private String resolveClientIp(HttpServletRequest request) {
+        if (request == null) {
+            return "unknown";
+        }
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr() != null ? request.getRemoteAddr() : "unknown";
     }
 }

@@ -94,6 +94,22 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ResponseEntity<ApiErrorResponse> handleTooManyRequests(
+            TooManyRequestsException exception,
+            HttpServletRequest request
+    ) {
+
+        return createResponse(
+                HttpStatus.TOO_MANY_REQUESTS,
+                "Too Many Requests",
+                exception.getMessage() != null
+                        ? exception.getMessage()
+                        : "Too many authentication attempts. Please try again later.",
+                request
+        );
+    }
+
     @ExceptionHandler(ReportNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleNotFound(
             ReportNotFoundException exception,

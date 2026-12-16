@@ -42,6 +42,12 @@ export function setSession(authResult) {
   }));
 }
 
+export function rotateToken(newToken) {
+  if (newToken && typeof newToken === "string") {
+    localStorage.setItem(TOKEN_KEY, newToken);
+  }
+}
+
 export function updateSessionUser(profile) {
   const existing = getStoredUser() || {};
   localStorage.setItem(USER_KEY, JSON.stringify({

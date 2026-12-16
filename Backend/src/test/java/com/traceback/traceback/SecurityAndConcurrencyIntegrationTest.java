@@ -2,10 +2,12 @@ package com.traceback.traceback;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.traceback.traceback.model.ItemMatch;
 import com.traceback.traceback.model.ItemRequest;
 import com.traceback.traceback.model.Notification;
 import com.traceback.traceback.model.PointTransaction;
 import com.traceback.traceback.model.RequestStatus;
+import com.traceback.traceback.model.User;
 import com.traceback.traceback.repository.FoundItemRepository;
 import com.traceback.traceback.repository.ItemMatchRepository;
 import com.traceback.traceback.repository.ItemRequestRepository;
@@ -626,6 +628,48 @@ class SecurityAndConcurrencyIntegrationTest extends IsolatedMongoTestSupport {
         assertThat(foundItemRepository.findById(foundId).orElseThrow().getStatus()).isEqualTo("RETURNED");
         assertThat(userRepository.findById(finderId).orElseThrow().getTotalPoints()).isEqualTo(30);
         assertThat(pointTransactionRepository.findByUserIdOrderByCreatedAtDesc(finderId)).hasSize(2);
+    }
+
+    @Test
+    void databaseIndexesExist_loginRateLimitBlocksBruteForce_andPasswordChangeInvalidatesOldJwt() throws Exception {
+        // 1. Verify required unique indexes actually exist in MongoDB
+        assertThat(mongoTemplate.indexOps(User.class).getIndexInfo())
+                .anyMatch(idx -> idx.isUnique() && idx.getIndexFields().stream().anyMatch(f -> "email".equals(f.getKey())));
+        assertThat(mongoTemplate.indexOps(PointTransaction.class).getIndexInfo())
+                .anyMatch(idx -> idx.isUnique() && idx.getIndexFields().size() == 3);
+        assertThat(mongoTemplate.indexOps(ItemRequest.class).getIndexInfo())
+                .anyMatch(idx -> idx.isUnique() && idx.getIndexFields().size() == 2);
+        assertThat(mongoTemplate.indexOps(ItemMatch.class).getIndexInfo())
+                .anyMatch(idx -> idx.isUnique() && idx.getIndexFields().size() == 2);
+
+        // 2. Register user and verify password-change invalidates prior JWT
+        JsonNode user = registerUser("Sec Student", "rate.jwt@campus.edu", "+919933333301", "FirstPass@123");
+        String oldToken = user.get("token").asText();
+
+        MvcResult pwdRes = mockMvc.perform(put("/api/users/me/password")
+                        .header("Authorization", "Bearer " + oldToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"FirstPass@123\",\"newPassword\":\"SecondPass@123\",\"confirmPassword\":\"SecondPass@123\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        String newToken = objectMapper.readTree(pwdRes.getResponse().getContentAsString()).get("token").asText();
+
+        mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer " + oldToken))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/users/me").header("Authorization", "Bearer " + newToken))
+                .andExpect(status().isOk());
+
+        // 3. Login rate limiting blocks excessive failed login attempts (429 Too Many Requests)
+        for (int i = 0; i < 5; i++) {
+            mockMvc.perform(post("/api/auth/login")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"identifier\":\"rate.jwt@campus.edu\",\"password\":\"WrongPass\"}"))
+                    .andExpect(status().isUnauthorized());
+        }
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"identifier\":\"rate.jwt@campus.edu\",\"password\":\"SecondPass@123\"}"))
+                .andExpect(status().isTooManyRequests());
     }
 
     private String createSimpleLostReport(String token, String title, String description) throws Exception {
